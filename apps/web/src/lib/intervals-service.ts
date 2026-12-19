@@ -3,10 +3,12 @@ import {
   type IcuActivity,
   type IcuAthlete,
   type IcuEvent,
+  type IcuEventPayload,
   type IcuSportSetting,
   type IcuWellness,
   type NormalizedForecastLocation,
 } from '@ai-coach/integrations';
+import { randomUUID } from 'node:crypto';
 import { sportFamilyFor } from '@ai-coach/core';
 import { all, audit, addDays, get, getJsonState, localDateString, nowIso, run, setState } from './db';
 import { decryptSecret, encryptSecret } from './crypto';
@@ -251,9 +253,10 @@ export async function syncAllData(): Promise<SyncSummary> {
     const wellness = await client.listWellness(addDays(today, -180), today);
     summary.wellness = saveWellness(wellness ?? [], now);
 
-    // Calendar (past 14 days + 16-week hard max, i.e. 112 days inclusive)
-    const evOldest = addDays(today, -14);
-    const evNewest = addDays(today, 111);
+    // Calendar: wide range so goals/races up to a year ahead are read from Intervals.icu.
+    // Planning still enforces the hard 16-week horizon separately.
+    const evOldest = addDays(today, -30);
+    const evNewest = addDays(today, 365);
     const events = await client.listEvents(evOldest, evNewest);
     summary.events = saveEvents(events ?? [], evOldest, evNewest, now);
 
@@ -352,6 +355,220 @@ export function matchActivitiesToPlanned(): number {
     matched += 1;
   }
   return matched;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Goals / race events read from and written to Intervals.icu                */
+/* -------------------------------------------------------------------------- */
+
+export interface IcuGoal {
+  eventId: number;
+  externalId: string | null;
+  title: string;
+  date: string;
+  category: 'RACE_A' | 'RACE_B' | 'RACE_C';
+  priority: 'A' | 'B' | 'C';
+  sport: string;
+  notes: string | null;
+  ownedByApp: boolean;
+}
+
+export interface IcuGoalInput {
+  title: string;
+  date: string;
+  priority: 'A' | 'B' | 'C';
+  sport: string;
+  notes?: string;
+}
+
+type IcuEventRow = {
+  event_id: number;
+  external_id: string | null;
+  date: string | null;
+  end_date: string | null;
+  category: string | null;
+  type: string | null;
+  name: string | null;
+  payload_json: string;
+};
+
+function priorityFromCategory(category: string | null | undefined): 'A' | 'B' | 'C' | null {
+  if (category === 'RACE_A') return 'A';
+  if (category === 'RACE_B') return 'B';
+  if (category === 'RACE_C') return 'C';
+  return null;
+}
+
+function categoryFromPriority(priority: string): 'RACE_A' | 'RACE_B' | 'RACE_C' {
+  if (priority === 'B') return 'RACE_B';
+  if (priority === 'C') return 'RACE_C';
+  return 'RACE_A';
+}
+
+/** Race/event goals come from the Intervals.icu calendar (RACE_A/B/C), read out of the synced event cache. */
+export function getIcuGoals(opts: { upcomingOnly?: boolean } = {}): IcuGoal[] {
+  const today = localDateString();
+  const rows = all<IcuEventRow>(
+    `SELECT event_id, external_id, date, end_date, category, type, name, payload_json
+     FROM icu_events
+     WHERE category IN ('RACE_A','RACE_B','RACE_C') AND date IS NOT NULL AND date != ''
+     ORDER BY date ASC, event_id ASC`,
+  );
+  const out: IcuGoal[] = [];
+  for (const row of rows) {
+    const priority = priorityFromCategory(row.category);
+    if (!priority) continue;
+    if (opts.upcomingOnly && row.date! < today) continue;
+    let raw: Record<string, unknown> = {};
+    try { raw = JSON.parse(row.payload_json) as Record<string, unknown>; } catch { /* ignore */ }
+    const notes = typeof raw.description === 'string' && raw.description.trim() ? raw.description.trim() : null;
+    out.push({
+      eventId: row.event_id,
+      externalId: row.external_id,
+      title: row.name || (typeof raw.name === 'string' ? raw.name : 'Race goal'),
+      date: row.date!,
+      category: row.category as IcuGoal['category'],
+      priority,
+      sport: row.type || (typeof raw.type === 'string' ? raw.type : 'Ride'),
+      notes,
+      ownedByApp: typeof row.external_id === 'string' && row.external_id.startsWith('ai-coach-goal:'),
+    });
+  }
+  return out;
+}
+
+function cacheIcuEvent(eventId: number, externalId: string | null, input: { title: string; date: string; priority: 'A' | 'B' | 'C'; sport: string; notes?: string }, raw?: Record<string, unknown>): void {
+  const now = nowIso();
+  const category = categoryFromPriority(input.priority);
+  const payload = {
+    ...(raw ?? {}),
+    id: eventId,
+    external_id: externalId,
+    category,
+    start_date_local: `${input.date}T00:00:00`,
+    type: input.sport,
+    name: input.title,
+    description: input.notes ?? '',
+  };
+  run(
+    `INSERT OR REPLACE INTO icu_events (event_id, external_id, date, end_date, category, type, name, payload_json, synced_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    eventId,
+    externalId,
+    input.date,
+    input.date,
+    category,
+    input.sport,
+    input.title,
+    JSON.stringify(payload),
+    now,
+  );
+}
+
+function cleanGoalInput(input: IcuGoalInput): { ok: true; value: Required<IcuGoalInput> } | { ok: false; error: string } {
+  const title = (input.title ?? '').trim();
+  const date = (input.date ?? '').trim();
+  const priority = input.priority;
+  const sport = (input.sport ?? '').trim() || 'Ride';
+  if (!title) return { ok: false, error: 'Goal title is required.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'A valid goal date (YYYY-MM-DD) is required.' };
+  if (!['A', 'B', 'C'].includes(priority)) return { ok: false, error: 'Priority must be A, B or C.' };
+  return { ok: true, value: { title, date, priority, sport, notes: (input.notes ?? '').trim() } };
+}
+
+/**
+ * Add an event/race goal to the Intervals.icu calendar (explicit athlete action on the Goals page).
+ * Uses RACE_A/B/C category and an app-owned external_id so only app-created goals can be changed here later.
+ */
+export async function createIcuGoal(input: IcuGoalInput): Promise<{ ok: true; goal: IcuGoal } | { ok: false; error: string }> {
+  const clean = cleanGoalInput(input);
+  if (!clean.ok) return clean;
+  const client = getIntervalsClient();
+  if (!client) return { ok: false, error: 'Connect Intervals.icu in Settings to add event goals to your calendar.' };
+  const v = clean.value;
+  const externalId = `ai-coach-goal:${randomUUID()}`;
+  const payload: IcuEventPayload = {
+    category: categoryFromPriority(v.priority),
+    start_date_local: `${v.date}T00:00:00`,
+    type: v.sport,
+    name: v.title,
+    description: v.notes || '',
+    external_id: externalId,
+  };
+  try {
+    const returned = await client.createEvents([payload], { upsert: false });
+    const ev = Array.isArray(returned) ? returned[0] : null;
+    if (!ev || ev.id === undefined || ev.id === null) {
+      return { ok: false, error: 'Intervals.icu did not return an event ID for the new goal; sync and check your calendar before retrying.' };
+    }
+    const eventId = Number(ev.id);
+    cacheIcuEvent(eventId, externalId, v, { ...payload, ...(ev as Record<string, unknown>) });
+    audit('icu_goal.created', { eventId, title: v.title, date: v.date, priority: v.priority, sport: v.sport }, 'icu_goal', eventId);
+    return {
+      ok: true,
+      goal: { eventId, externalId, title: v.title, date: v.date, category: categoryFromPriority(v.priority), priority: v.priority, sport: v.sport, notes: v.notes || null, ownedByApp: true },
+    };
+  } catch (err) {
+    const error = errorMessage(err);
+    audit('icu_goal.create_failed', { title: v.title, date: v.date, error });
+    return { ok: false, error };
+  }
+}
+
+/** Edit an event goal previously created by this app. External Intervals.icu races stay read-only here. */
+export async function updateIcuGoal(eventId: number, input: IcuGoalInput): Promise<{ ok: true; goal: IcuGoal } | { ok: false; error: string }> {
+  const clean = cleanGoalInput(input);
+  if (!clean.ok) return clean;
+  const existing = get<IcuEventRow>('SELECT * FROM icu_events WHERE event_id = ?', eventId);
+  if (!existing) return { ok: false, error: 'Goal not found. Sync from Intervals.icu and try again.' };
+  if (!existing.external_id || !existing.external_id.startsWith('ai-coach-goal:')) {
+    return { ok: false, error: 'This race was created in Intervals.icu; edit it there. Only goals added from this page can be changed here.' };
+  }
+  const client = getIntervalsClient();
+  if (!client) return { ok: false, error: 'Connect Intervals.icu in Settings to edit event goals.' };
+  const v = clean.value;
+  const payload: IcuEventPayload = {
+    category: categoryFromPriority(v.priority),
+    start_date_local: `${v.date}T00:00:00`,
+    type: v.sport,
+    name: v.title,
+    description: v.notes || '',
+    external_id: existing.external_id,
+  };
+  try {
+    const saved = await client.updateEvent(eventId, payload);
+    cacheIcuEvent(eventId, existing.external_id, v, { ...payload, ...(saved as Record<string, unknown>) });
+    audit('icu_goal.updated', { eventId, title: v.title, date: v.date, priority: v.priority }, 'icu_goal', eventId);
+    return {
+      ok: true,
+      goal: { eventId, externalId: existing.external_id, title: v.title, date: v.date, category: categoryFromPriority(v.priority), priority: v.priority, sport: v.sport, notes: v.notes || null, ownedByApp: true },
+    };
+  } catch (err) {
+    const error = errorMessage(err);
+    audit('icu_goal.update_failed', { eventId, error }, 'icu_goal', eventId);
+    return { ok: false, error };
+  }
+}
+
+/** Remove an event goal previously created by this app from Intervals.icu. External races cannot be deleted here. */
+export async function deleteIcuGoal(eventId: number): Promise<{ ok: boolean; error?: string }> {
+  const existing = get<IcuEventRow>('SELECT * FROM icu_events WHERE event_id = ?', eventId);
+  if (!existing) return { ok: false, error: 'Goal not found.' };
+  if (!existing.external_id || !existing.external_id.startsWith('ai-coach-goal:')) {
+    return { ok: false, error: 'This race was created in Intervals.icu and can only be removed there.' };
+  }
+  const client = getIntervalsClient();
+  if (!client) return { ok: false, error: 'Connect Intervals.icu in Settings to remove event goals.' };
+  try {
+    await client.deleteEvents([{ id: eventId }]);
+    run('DELETE FROM icu_events WHERE event_id = ?', eventId);
+    audit('icu_goal.deleted', { eventId, title: existing.name, date: existing.date }, 'icu_goal', eventId);
+    return { ok: true };
+  } catch (err) {
+    const error = errorMessage(err);
+    audit('icu_goal.delete_failed', { eventId, error }, 'icu_goal', eventId);
+    return { ok: false, error };
+  }
 }
 
 export function getWeatherState(): WeatherState {

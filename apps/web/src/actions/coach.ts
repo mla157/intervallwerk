@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { audit, deleteState, localDateString, nowIso, run, setState } from '@/lib/db';
-import { connectIntervals, disconnectIntervals, syncAllData } from '@/lib/intervals-service';
+import { connectIntervals, disconnectIntervals, syncAllData, createIcuGoal, updateIcuGoal, deleteIcuGoal } from '@/lib/intervals-service';
 import { saveAiConnection, testAiConnection } from '@/lib/ai-service';
 import { getSettings, saveSettings, type AppSettings } from '@/lib/settings';
 import { generatePlanDraft, publishWorkouts, publishAllDrafts, unpublishWorkout, toggleLockWorkout, deletePlannedWorkout, defaultPlanStart, fitWorkoutToDuration } from '@/lib/plan-service';
@@ -76,20 +76,50 @@ export async function saveGoalAction(fd: FormData): Promise<void> {
   const id = num(fd, 'id');
   const kind = str(fd, 'kind') || 'event';
   const title = str(fd, 'title');
-  if (!title) return;
-  const sport = str(fd, 'sport') || null;
-  const date = str(fd, 'date') || null;
-  const priority = str(fd, 'priority') || null;
+  const sport = str(fd, 'sport') || 'Ride';
+  const date = str(fd, 'date');
+  const priorityRaw = str(fd, 'priority') || 'A';
+  const priority = (['A', 'B', 'C'].includes(priorityRaw) ? priorityRaw : 'A') as 'A' | 'B' | 'C';
   const metric = str(fd, 'metric') || null;
   const target = num(fd, 'target');
   const notes = str(fd, 'notes') || null;
+
+  // Event/race goals live in Intervals.icu: RACE_A / RACE_B / RACE_C calendar events.
+  if (kind === 'event') {
+    const icuEventId = num(fd, 'icu_event_id');
+    const res = icuEventId ? await updateIcuGoal(icuEventId, { title, date, priority, sport, notes: notes ?? '' }) : await createIcuGoal({ title, date, priority, sport, notes: notes ?? '' });
+    if (!res.ok) {
+      setState('goal_error', res.error);
+    } else {
+      deleteState('goal_error');
+      deleteState('goal_editing');
+    }
+    refreshAll();
+    return;
+  }
+
+  if (!title) {
+    setState('goal_error', 'Goal title is required.');
+    refreshAll();
+    return;
+  }
+  deleteState('goal_error');
   if (id) {
-    run('UPDATE goals SET kind=?, title=?, sport=?, date=?, priority=?, metric=?, target=?, notes=? WHERE id=?', kind, title, sport, date, priority, metric, target, notes, id);
+    run('UPDATE goals SET kind=?, title=?, sport=?, date=?, priority=NULL, metric=?, target=?, notes=? WHERE id=? AND kind != ?', kind, title, sport || null, date || null, metric, target, notes, id, 'event');
     audit('goal.updated', { id, title, kind, date }, 'goal', id);
   } else {
-    const res = run('INSERT INTO goals (kind, title, sport, date, priority, metric, target, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', kind, title, sport, date, priority, metric, target, notes, nowIso());
-    audit('goal.created', { id: res.lastInsertRowid, title, kind, date }, 'goal', res.lastInsertRowid);
+    const res = run('INSERT INTO goals (kind, title, sport, date, priority, metric, target, notes, created_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)', kind, title, sport || null, date || null, metric, target, notes, nowIso());
+    audit('goal.created', { id: res.lastInsertRowid, title, kind, date, localOnly: true }, 'goal', res.lastInsertRowid);
   }
+  refreshAll();
+}
+
+export async function deleteIcuGoalAction(fd: FormData): Promise<void> {
+  const eventId = num(fd, 'event_id');
+  if (!eventId) return;
+  const res = await deleteIcuGoal(eventId);
+  if (!res.ok) setState('goal_error', res.error ?? 'Could not remove event goal from Intervals.icu');
+  else deleteState('goal_error');
   refreshAll();
 }
 

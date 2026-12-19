@@ -754,7 +754,7 @@ ul {
 
 details > summary { cursor: pointer; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
-details.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+details.fold > summary { display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; }
 details.fold[open] > summary { margin-bottom: 12px; }
 
 .codeblock {

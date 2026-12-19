@@ -7,6 +7,7 @@ A single-athlete, self-hosted AI endurance coach on top of [Intervals.icu](https
 ## Features (MVP scope)
 
 - **16-week planner** — detailed horizons of 1–16 weeks (hard cap 16), default rolling 2 weeks of concrete workouts plus a 16-week block/phase overview. Plans periodize around A/B/C events and performance goals; if your A event is further than 16 weeks away, the window stops at 16 weeks and rolls forward.
+- **Two-way event goals** — race/event goals are read from your Intervals.icu calendar (`RACE_A`, `RACE_B`, `RACE_C` events, synced up to 12 months ahead) and shown on the Goals page. Event goals you add there are written back to Intervals.icu and can be edited or removed from the page while they remain app-owned; races created elsewhere stay read-only. Performance and consistency goals remain coach-only local goals.
 - **All sports, cycling flagship** — structured templates for cycling (deepest catalog), running, swimming, rowing, strength and generic endurance/cross-training. Any other Intervals.icu activity type can still be scheduled and load-managed.
 - **Manual-approval write-back** — workouts are rendered to native Intervals.icu workout text, validated, previewed and published only when you click **Approve & publish**. There is no auto-publish mode; only app-owned events are updated or deleted, and external/athlete-created events are treated as read-only constraints.
 - **Readiness & daily adaptation** — an explainable readiness score from HRV, resting HR, sleep, subjective data and load context, with confidence levels and a quick check-in fallback. It proposes *keep / ease / swap / rest* within hard guardrails; your override is logged.
@@ -102,6 +103,7 @@ Caveats to know before connecting:
 
 - **Strava-sourced activities are empty stubs through the API.** Connect your devices/platforms (Garmin, Wahoo, Zwift, Polar, ...) directly to Intervals.icu instead of routing them through Strava.
 - **Garmin data may be restricted** depending on current Garmin/Intervals.icu agreements; activity `source` metadata and stub notices are surfaced where relevant.
+- **Two-way event goals:** race/event goals on the Goals page are read from Intervals.icu calendar events (`RACE_A` / `RACE_B` / `RACE_C`). Adding an event goal writes a `RACE_*` event to Intervals.icu; app-added goals can be edited or removed from the page. Externally created races are read-only in the app (edit them in Intervals.icu). Performance/consistency goals stay local.
 - **Single athlete only.** Personal API keys are meant for your own data. A multi-user or hosted service would require OAuth and is not supported.
 - **Rate limits** apply (about 5,000 requests/day and 2,500 per 15 minutes for API-key callers). The app caches locally and backs off on `429`/`Retry-After`.
 

@@ -90,22 +90,28 @@ function mapGoals(startDate: string, endDate: string): Goal[] {
     target: g.target ?? undefined,
     notes: g.notes ?? undefined,
   }));
-  // Include A/B/C races found on the Intervals.icu calendar that are not already stored as goals.
-  const icuRaces = all<{ name: string | null; date: string | null; category: string; type: string | null }>(
-    `SELECT name, date, category, type FROM icu_events
-     WHERE category IN ('RACE_A','RACE_B','RACE_C') AND date >= ? AND date <= ?
-       AND (external_id IS NULL OR external_id NOT LIKE 'ai-coach:%')`,
+  // Event/race goals come from the Intervals.icu calendar (RACE_A/B/C), including A goals beyond this window
+  // so the planner can show the rolling-window countdown/alert. In-window goals drive periodization and taper.
+  const icuRaces = all<{ name: string | null; date: string | null; category: string; type: string | null; notes: string | null; payload_json: string }>(
+    `SELECT name, date, category, type, payload_json, NULL AS notes FROM icu_events
+     WHERE category IN ('RACE_A','RACE_B','RACE_C') AND date IS NOT NULL AND date >= ?
+     ORDER BY date ASC, event_id ASC`,
     startDate,
-    endDate,
   );
   for (const r of icuRaces) {
     if (!r.date) continue;
     const priority = r.category === 'RACE_A' ? 'A' : r.category === 'RACE_B' ? 'B' : 'C';
-    const exists = goals.some((g) => g.date === r.date && (g.title === (r.name ?? '') || g.priority === priority));
+    const exists = goals.some((g) => g.kind === 'event' && g.date === r.date && (g.title === (r.name ?? '') || g.priority === priority));
     if (!exists) {
-      goals.push({ kind: 'event', title: r.name || 'Intervals.icu race', date: r.date, priority, sport: r.type ?? undefined });
+      let description: string | undefined;
+      try {
+        const raw = JSON.parse(r.payload_json) as Record<string, unknown>;
+        if (typeof raw.description === 'string' && raw.description.trim()) description = raw.description.trim();
+      } catch { /* ignore */ }
+      goals.push({ kind: 'event', title: r.name || 'Intervals.icu race', date: r.date, priority, sport: r.type ?? undefined, notes: description });
     }
   }
+  void endDate;
   return goals;
 }
 

@@ -77,20 +77,24 @@ for (const [wd, mins, time] of availability) {
   run('INSERT INTO availability (weekday, available, max_minutes, preferred_time) VALUES (?, ?, ?, ?)', wd, mins > 0 ? 1 : 0, mins, time || null);
 }
 
-// 5) Goals
-const goalRes = run(
-  'INSERT INTO goals (kind, title, sport, date, priority, metric, target, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-  'event', 'Spring Classic Gran Fondo', 'Ride', addDays(today, 74), 'A', 'distance', 140, 'Rolling 140 km sportive with two long climbs.', now,
+// 5) Goals: race/event goals live as Intervals.icu calendar events (RACE_A/B/C) and are read from there.
+//    Performance/consistency goals are coach-only local rows.
+run(
+  'INSERT INTO icu_events (event_id, external_id, date, end_date, category, type, name, payload_json, synced_at) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)',
+  8801, addDays(today, 74), addDays(today, 74), 'RACE_A', 'Ride', 'Spring Classic Gran Fondo',
+  JSON.stringify({ id: 8801, category: 'RACE_A', start_date_local: `${addDays(today, 74)}T00:00:00`, type: 'Ride', name: 'Spring Classic Gran Fondo', description: 'Rolling 140 km sportive with two long climbs.' }),
+  now,
+);
+run(
+  'INSERT INTO icu_events (event_id, external_id, date, end_date, category, type, name, payload_json, synced_at) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)',
+  8802, addDays(today, 24), addDays(today, 24), 'RACE_B', 'Ride', 'Club 10-mile time trial',
+  JSON.stringify({ id: 8802, category: 'RACE_B', start_date_local: `${addDays(today, 24)}T00:00:00`, type: 'Ride', name: 'Club 10-mile time trial', description: 'Tune-up effort — practise pacing.' }),
+  now,
 );
 run(
   'INSERT INTO goals (kind, title, sport, date, priority, metric, target, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-  'event', 'Club 10-mile time trial', 'Ride', addDays(today, 24), 'B', null, null, 'Tune-up effort — practise pacing.', now,
+  'performance', 'Raise FTP to 280 W', 'Ride', addDays(today, 80), 'A', 'FTP', 280, 'Coach-only performance target.', now,
 );
-run(
-  'INSERT INTO goals (kind, title, sport, date, priority, metric, target, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-  'performance', 'Raise FTP to 280 W', 'Ride', addDays(today, 80), 'A', 'FTP', 280, 'Primary performance target.', now,
-);
-void goalRes;
 
 // 6) Fixed sessions
 run(
@@ -228,7 +232,7 @@ const forecastState = {
 setState('weather_forecast_latest', JSON.stringify(forecastState));
 setState('weather_config', JSON.stringify([{ id: 1, provider: 'OPENWEATHER', label: 'Zurich', location: 'Zurich,CH', lat: 47.3769, lon: 8.5417, enabled: true }]));
 run('INSERT INTO weather_snapshots (fetched_at, payload_json) VALUES (?, ?)', now, JSON.stringify(forecastState));
-setState('last_sync_summary', JSON.stringify({ ok: true, activities: 5, wellness: days, events: 0, weatherLocations: 1, weatherSlots: slots.length, matched: 0, warnings: [] }));
+setState('last_sync_summary', JSON.stringify({ ok: true, activities: 5, wellness: days, events: 2, weatherLocations: 1, weatherSlots: slots.length, matched: 0, warnings: [] }));
 
 // 11) Readiness + plan + weather proposals
 const readiness = readinessSvc.computeAndStoreReadiness(today);
