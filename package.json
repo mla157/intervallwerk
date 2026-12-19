@@ -1,0 +1,24 @@
+{
+  "name": "intervals-ai-coach",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @ai-coach/web",
+    "build": "npm run build -w @ai-coach/web",
+    "start": "npm run start -w @ai-coach/web",
+    "test": "npm run test -w @ai-coach/core && npm run test -w @ai-coach/integrations",
+    "typecheck": "npm run typecheck -w @ai-coach/core && npm run typecheck -w @ai-coach/integrations && npm run typecheck -w @ai-coach/web",
+    "seed:demo": "tsx scripts/seed-demo.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}

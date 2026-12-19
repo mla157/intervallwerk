@@ -1,0 +1,68 @@
+# Intervals AI Coach - single-athlete, self-hosted deployment.
+#
+#   cp .env.example .env   # optional: set APP_SECRET, APP_PORT, ...
+#   docker compose up -d --build
+#
+# Intervals.icu and AI provider API keys are NOT configured here. They are
+# entered in the web UI and stored encrypted in the ai-coach-data volume.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: intervals-ai-coach
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DATA_DIR: /data
+      # Internal sidecar address (no host port is published for go-proxy).
+      GO_PROXY_URL: http://go-proxy:8080/v1
+      # Optional. Leave empty to let the app generate and persist a secret in /data.
+      APP_SECRET: ${APP_SECRET:-}
+      # To use a local Ollama or other private AI endpoint, add:
+      #   ALLOW_LOCAL_AI: "true"
+    depends_on:
+      - go-proxy
+    volumes:
+      - ai-coach-data:/data
+    networks:
+      - ai-coach
+
+  go-proxy:
+    build:
+      context: ./go-proxy
+      dockerfile: Dockerfile
+    container_name: intervals-ai-coach-go-proxy
+    restart: unless-stopped
+    environment:
+      # Stable per-install session id sent as the x-opencode-session header.
+      GO_SESSION_ID: ${GO_SESSION_ID:-ses_intervals_ai_coach_01}
+      # OpenCode Go by default. For OpenCode Console pay-as-you-go use:
+      #   OPENCODE_GO_UPSTREAM=https://opencode.ai/inference/openai/v1
+      UPSTREAM: ${OPENCODE_GO_UPSTREAM:-https://opencode.ai/inference/go/openai/v1}
+    # No `ports:` on purpose: the proxy is only reachable by the app container
+    # over the internal ai-coach network. API keys pass through per request in
+    # the Authorization header and are never stored in this container.
+    networks:
+      - ai-coach
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8080/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  ai-coach-data:
+
+networks:
+  ai-coach:
+    driver: bridge
