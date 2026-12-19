@@ -6,7 +6,8 @@ const rootDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 const nextConfig: NextConfig = {
   output: 'standalone',
-  transpilePackages: ['@ai-coach/core', '@ai-coach/integrations'],
+  devIndicators: false,
+  transpilePackages: ['@intervallwerk/core', '@intervallwerk/integrations'],
   outputFileTracingRoot: rootDir,
 };
 

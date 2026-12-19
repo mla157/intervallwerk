@@ -154,7 +154,7 @@ export default async function HistoryPage() {
                   : 'Unplanned or unmatched session — still counts toward load';
                 const loadDelta = a.planned_load !== null && a.load !== null ? Math.round(a.load - a.planned_load) : null;
                 return (
-                  <div key={a.id} className="card" style={{ background: 'rgba(10,16,23,0.45)' }}>
+                  <div key={a.id} className="nested-card">
                     <div className="card-pad">
                       <div className="row between wrap" style={{ alignItems: 'flex-start' }}>
                         <div>
@@ -229,7 +229,7 @@ export default async function HistoryPage() {
             {feedback.length === 0 ? <div className="empty">No feedback saved yet.</div> : (
               <div className="stack-sm">
                 {feedback.map((f) => (
-                  <div key={f.id} style={{ padding: '10px 12px', border: '1px solid var(--border-soft)', borderRadius: 11, background: 'rgba(10,16,23,0.5)' }}>
+                  <div key={f.id} className="list-row">
                     <div className="row between wrap">
                       <div className="strong small">{f.planned_title || f.activity_name || 'Activity'}</div>
                       <form action={clearFeedbackAction}><input type="hidden" name="id" value={f.id} /><button className="btn btn-xs btn-ghost" type="submit">Delete</button></form>

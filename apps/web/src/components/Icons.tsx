@@ -10,10 +10,17 @@ function Base({ size = 18, children, ...props }: P) {
   );
 }
 
+/**
+ * Intervallwerk mark — "the interval W": four rounded efforts separated by
+ * recovery gaps, rising left to right. Works from favicon (16px) to splash.
+ */
 export function LogoMark({ size = 22 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M3 15.5h4l2.3-8 4.2 12 2.5-7H21" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M11.8 13.2 L16.2 32.2" stroke="currentColor" strokeWidth="4.7" strokeLinecap="round" />
+      <path d="M20 30.4 L23.3 21.6" stroke="currentColor" strokeWidth="4.7" strokeLinecap="round" />
+      <path d="M24.7 21.6 L28 30.4" stroke="currentColor" strokeWidth="4.7" strokeLinecap="round" />
+      <path d="M31.8 32.2 L36.2 10.8" stroke="currentColor" strokeWidth="4.7" strokeLinecap="round" />
     </svg>
   );
 }

@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import type { AiProvider } from '@ai-coach/integrations';
+import type { AiProvider } from '@intervallwerk/integrations';
 
 const PROVIDERS: Array<{ value: AiProvider; label: string; hint: string; defaultModel: string; defaultBase: string; needsKey: boolean }> = [
   {
     value: 'opencode-go',
-    label: 'OpenCode Go (via go-proxy)',
-    hint: 'Uses your OpenCode Go allowance. The bundled go-proxy adds the required x-opencode-session header and client UA. Go is intended for coding agents and monitored for abuse — use Console or Ollama if you prefer zero ambiguity.',
+    label: 'OpenCode Go (via companion go-proxy)',
+    hint: 'Uses your OpenCode Go allowance. The separate go-proxy project adds the required x-opencode-session header and client UA. Go is intended for coding agents and monitored for abuse — use Console or Ollama if you prefer zero ambiguity.',
     defaultModel: 'deepseek-v4.1-flash',
     defaultBase: '',
     needsKey: true,
@@ -83,7 +83,7 @@ export function AiProviderFields({
             name="base_url"
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
-            placeholder={provider === 'opencode-go' ? 'http://localhost:8080/v1 (or http://go-proxy:8080/v1 in Docker)' : meta.defaultBase}
+            placeholder={provider === 'opencode-go' ? 'http://localhost:8080/v1' : meta.defaultBase}
           />
         </div>
         <div className="field">

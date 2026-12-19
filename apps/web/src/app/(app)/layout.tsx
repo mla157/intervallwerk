@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import { logoutAction } from '@/actions/auth';
+import { BrandLockup } from '@/components/Brand';
 import { NavLinks } from '@/components/NavLinks';
-import { IconLogout, LogoMark } from '@/components/Icons';
+import { IconLock, IconLogout } from '@/components/Icons';
 import { requireAuth } from '@/lib/auth';
 import { get } from '@/lib/db';
 
@@ -15,25 +17,29 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark"><LogoMark size={23} /></div>
-          <div>
-            <div className="brand-name">Intervals AI Coach</div>
-            <div className="brand-sub">Self-hosted · MIT</div>
-          </div>
-        </div>
+        <BrandLockup href="/" subtitle="Self-hosted · MIT" />
         <NavLinks />
         <div className="sidebar-foot">
-          <div className="connection-pill" title={icuOk ? `Connected as ${icu?.athlete_name ?? 'athlete'}` : 'Connect Intervals.icu in Settings'}>
+          <div className="sidebar-note">
+            <span className="sidebar-note-icon"><IconLock size={13} /></span>
+            <span><strong>Manual publish.</strong> Nothing reaches Intervals.icu without your approval.</span>
+          </div>
+          <Link href="/settings" className="connection-pill" title={icuOk ? `Connected as ${icu?.athlete_name ?? 'athlete'} — open Settings` : 'Connect Intervals.icu in Settings'}>
             <span className={`dot ${icuOk ? 'ok' : 'warn'}`} />
-            <span>{icuOk ? `Intervals.icu · ${icu?.athlete_name ?? 'connected'}` : 'Intervals.icu not connected'}</span>
-          </div>
-          <div className="connection-pill" title={aiOk ? 'AI provider reachable' : 'AI optional — deterministic fallback active'}>
+            <span className="connection-text">
+              <span className="connection-label">Intervals.icu</span>
+              <span className="connection-value">{icuOk ? (icu?.athlete_name ?? 'Connected') : 'Not connected'}</span>
+            </span>
+          </Link>
+          <Link href="/settings#ai" className="connection-pill" title={aiOk ? 'AI provider reachable — open AI settings' : 'AI is optional — deterministic mode active'}>
             <span className={`dot ${aiOk ? 'ok' : ''}`} />
-            <span>{aiOk ? `AI · ${ai?.model ?? ai?.provider}` : 'AI · not configured (optional)'}</span>
-          </div>
+            <span className="connection-text">
+              <span className="connection-label">AI copilot</span>
+              <span className="connection-value">{aiOk ? (ai?.model ?? ai?.provider) : 'Optional · off'}</span>
+            </span>
+          </Link>
           <form action={logoutAction}>
-            <button className="btn btn-ghost btn-sm btn-block" type="submit" style={{ justifyContent: 'flex-start' }}>
+            <button className="sidebar-signout" type="submit">
               <IconLogout size={15} /> Sign out
             </button>
           </form>

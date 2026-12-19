@@ -41,6 +41,7 @@ Thumbs.db
 # Documentation and project meta (not needed to build the app image)
 *.md
 **/*.md
+docs
 LICENSE
 
 # Local environment files and secrets (never bake secrets into the image)

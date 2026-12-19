@@ -5,7 +5,7 @@ import {
   type Checkin,
   type ReadinessResult,
   type WellnessDay,
-} from '@ai-coach/core';
+} from '@intervallwerk/core';
 import { all, audit, get, localDateString, nowIso, run } from './db';
 import { updateDraftContent, getFixedOccurrences } from './plan-service';
 import type { PlannedWorkoutRow, ReadinessRow } from './types';

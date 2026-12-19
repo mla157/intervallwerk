@@ -13,7 +13,7 @@ export async function GET() {
   }
   const exportData = {
     exportedAt: nowIso(),
-    app: 'intervals-ai-coach',
+    app: 'intervallwerk',
     version: '0.1.0',
     note: 'Secrets (API keys, password hash, session tokens) are excluded from this export.',
     settings: all('SELECT * FROM settings'),
@@ -40,7 +40,7 @@ export async function GET() {
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="intervals-ai-coach-export-${localDateString()}.json"`,
+      'Content-Disposition': `attachment; filename="intervallwerk-export-${localDateString()}.json"`,
       'Cache-Control': 'no-store',
     },
   });

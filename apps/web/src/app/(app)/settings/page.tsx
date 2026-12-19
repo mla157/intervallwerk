@@ -36,7 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div>
           <div className="eyebrow">System</div>
           <h1 className="page-title">Settings &amp; connections</h1>
-          <p className="page-sub">Connect Intervals.icu, choose your AI provider, tune WeatherAdjustments and manage your local data.</p>
+          <p className="page-sub">Connect Intervals.icu, choose your AI provider, tune weather adjustments and manage your local data.</p>
         </div>
         <div className="top-actions">
           <Link href="/onboarding" className="btn btn-sm">Setup guide</Link>
@@ -49,7 +49,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <div className="grid cols-2">
           {/* Intervals.icu */}
-          <section className="card card-pad">
+          <section className="card card-pad" id="intervals">
             <div className="card-head">
               <div>
                 <div className="card-title">Intervals.icu</div>
@@ -99,7 +99,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </section>
 
           {/* AI */}
-          <section className="card card-pad">
+          <section className="card card-pad" id="ai">
             <div className="card-head">
               <div>
                 <div className="card-title">AI provider — bring your own key</div>
@@ -122,7 +122,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </div>
               <form action={testAiAction}><button className="btn btn-sm" type="submit">Test connection</button></form>
             </div>
-            <p className="tiny faint mt-8">Keys are encrypted at rest and never sent to the browser. For OpenCode Go, the key goes only to the internal go-proxy sidecar, which adds <span className="mono">x-opencode-session</span> and an honest client User-Agent. Go is intended for coding agents and monitored for abuse — OpenCode Console pay-as-you-go or Ollama avoid that ambiguity.</p>
+            <p className="tiny faint mt-8">Keys are encrypted at rest and never sent to the browser. For OpenCode Go, the key goes only to the companion <span className="mono">go-proxy</span> service you run separately, which adds <span className="mono">x-opencode-session</span> and an honest client User-Agent. Go is intended for coding agents and monitored for abuse — OpenCode Console pay-as-you-go or Ollama avoid that ambiguity.</p>
           </section>
         </div>
 
@@ -130,7 +130,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <section className="card card-pad" id="weather">
           <div className="card-head">
             <div>
-              <div className="card-title"><IconWeather size={16} /> WeatherAdjustments</div>
+              <div className="card-title"><IconWeather size={16} /> Weather adjustments</div>
               <div className="card-sub">Forecast-driven, sport-aware adjustments. Only keep / ease / relocate / shorten / downgrade — never extra load, never auto-published.</div>
             </div>
             <span className="badge cyan">{weatherSlots} forecast slots cached</span>
@@ -138,7 +138,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <form action={saveWeatherSettingsAction} className="stack">
             <div className="form-grid">
               <div className="field">
-                <label className="check"><input type="checkbox" name="weather_enabled" defaultChecked={settings.weatherEnabled} /> Enable WeatherAdjustments</label>
+                <label className="check"><input type="checkbox" name="weather_enabled" defaultChecked={settings.weatherEnabled} /> Enable weather adjustments</label>
                 <span className="tiny muted mt-8">Applies only inside the forecast window from Intervals.icu. Manual tags work on Today even when disabled or unavailable.</span>
               </div>
               <div className="field">

@@ -9,7 +9,7 @@ import { getSettings, saveSettings, type AppSettings } from '@/lib/settings';
 import { generatePlanDraft, publishWorkouts, publishAllDrafts, unpublishWorkout, toggleLockWorkout, deletePlannedWorkout, defaultPlanStart, fitWorkoutToDuration } from '@/lib/plan-service';
 import { computeAndStoreReadiness, applyReadinessAdaptation, setReadinessOverride } from '@/lib/readiness-service';
 import { saveManualWeather, refreshWeatherProposals, applyWeatherAdjustment, dismissWeatherAdjustment } from '@/lib/weather-service';
-import type { AiProvider } from '@ai-coach/integrations';
+import type { AiProvider } from '@intervallwerk/integrations';
 
 function str(fd: FormData, key: string): string {
   const v = fd.get(key);

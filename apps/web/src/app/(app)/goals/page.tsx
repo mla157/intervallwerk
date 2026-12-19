@@ -111,21 +111,21 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
                 const days = daysBetween(today, g.date);
                 const soon = days >= 0 && days <= 14;
                 return (
-                  <div key={g.eventId} className="row between wrap" style={{ padding: '12px 13px', border: '1px solid var(--border-soft)', borderRadius: 12, background: 'rgba(10,16,23,0.5)', alignItems: 'flex-start' }}>
-                    <div style={{ minWidth: 0, flex: '1 1 320px' }}>
+                  <div key={g.eventId} className="goal-card">
+                    <div className="goal-main">
                       <div className="row wrap" style={{ gap: 7 }}>
                         <span className={`badge ${priorityBadge(g.priority)}`}>{g.priority} {g.priority === 'A' ? 'goal' : 'race'}</span>
-                        <span className="strong" style={{ fontSize: 15 }}>{g.title}</span>
-                        {soon ? <span className="badge amber">{countdown(g.date, today)}</span> : null}
                         {g.ownedByApp ? <span className="badge violet">Added by app</span> : <span className="badge green"><IconCheck size={11} /> From Intervals.icu</span>}
+                        {soon ? <span className="badge amber">{countdown(g.date, today)}</span> : null}
                       </div>
-                      <div className="tiny muted mt-8">
+                      <div className="goal-title">{g.title}</div>
+                      <div className="goal-meta">
                         {fmtDate(g.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · {countdown(g.date, today)} · {sportLabel(g.sport)} · event #{g.eventId}
                       </div>
                       {g.notes ? <div className="small muted mt-8" style={{ whiteSpace: 'pre-wrap' }}>{g.notes}</div> : null}
                       {!g.ownedByApp ? <div className="tiny faint mt-8">Created in Intervals.icu — edit it there; it will refresh here on the next sync.</div> : null}
                     </div>
-                    <div className="row wrap" style={{ gap: 6, flex: 'none' }}>
+                    <div className="goal-side">
                       {g.ownedByApp ? (
                         <>
                           <Link href={`/goals?editIcu=${g.eventId}`} className="btn btn-xs">Edit</Link>
@@ -264,8 +264,8 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
             ) : (
               <div className="stack-sm">
                 {localGoals.map((g) => (
-                  <div key={g.id} className="row between wrap" style={{ padding: '12px 13px', border: '1px solid var(--border-soft)', borderRadius: 12, background: 'rgba(10,16,23,0.5)', alignItems: 'flex-start' }}>
-                    <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+                  <div key={g.id} className="goal-card">
+                    <div className="goal-main" style={{ flexBasis: 240 }}>
                       <div className="row wrap" style={{ gap: 7 }}>
                         <span className={`badge ${g.kind === 'performance' ? 'violet' : g.kind === 'event' ? 'amber' : 'cyan'}`}>{g.kind === 'event' ? 'Legacy local event' : titleCase(g.kind)}</span>
                         <span className="strong" style={{ fontSize: 15 }}>{g.title}</span>
@@ -401,7 +401,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
           {fixed.length === 0 ? <div className="empty" style={{ marginBottom: 14 }}>No fixed sessions yet. Add your Saturday group ride or Tuesday commute so the plan respects real life.</div> : (
             <div className="stack-sm" style={{ marginBottom: 14 }}>
               {fixed.map((f) => (
-                <div key={f.id} className="row between" style={{ padding: '10px 12px', border: '1px solid var(--border-soft)', borderRadius: 11, background: 'rgba(10,16,23,0.5)' }}>
+                <div key={f.id} className="list-row" style={{ alignItems: 'center' }}>
                   <div>
                     <div className="strong"><span className="badge violet" style={{ marginRight: 7 }}><IconLock size={11} /> Fixed</span>{f.title}</div>
                     <div className="tiny muted">

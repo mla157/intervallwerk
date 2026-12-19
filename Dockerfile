@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Production image for the Intervals AI Coach Next.js app (npm workspaces,
+# Production image for the Intervallwerk Next.js app (npm workspaces,
 # Next.js `output: 'standalone'`). The UI, API routes and in-process scheduler
 # all run in this single container; SQLite data lives in the /data volume.
 

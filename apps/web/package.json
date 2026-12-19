@@ -1,5 +1,5 @@
 {
-  "name": "@ai-coach/web",
+  "name": "@intervallwerk/web",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-coach/core": "*",
-    "@ai-coach/integrations": "*",
+    "@intervallwerk/core": "*",
+    "@intervallwerk/integrations": "*",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

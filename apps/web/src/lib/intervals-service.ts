@@ -7,11 +7,23 @@ import {
   type IcuSportSetting,
   type IcuWellness,
   type NormalizedForecastLocation,
-} from '@ai-coach/integrations';
+} from '@intervallwerk/integrations';
 import { randomUUID } from 'node:crypto';
-import { sportFamilyFor } from '@ai-coach/core';
+import { sportFamilyFor } from '@intervallwerk/core';
 import { all, audit, addDays, get, getJsonState, localDateString, nowIso, run, setState } from './db';
 import { decryptSecret, encryptSecret } from './crypto';
+
+/**
+ * External IDs written on Intervals.icu events created by this app. New goals use the
+ * Intervallwerk prefix; the legacy `ai-coach-goal:` prefix stays recognised so goals
+ * created before the rename remain app-owned (editable/removable here).
+ */
+export const GOAL_EXTERNAL_ID_PREFIX = 'intervallwerk-goal:';
+export const LEGACY_GOAL_EXTERNAL_ID_PREFIX = 'ai-coach-goal:';
+
+export function isAppOwnedGoalExternalId(externalId: string | null | undefined): externalId is string {
+  return typeof externalId === 'string' && (externalId.startsWith(GOAL_EXTERNAL_ID_PREFIX) || externalId.startsWith(LEGACY_GOAL_EXTERNAL_ID_PREFIX));
+}
 
 export interface IntervalsConnectionRow {
   id: number;
@@ -431,7 +443,7 @@ export function getIcuGoals(opts: { upcomingOnly?: boolean } = {}): IcuGoal[] {
       priority,
       sport: row.type || (typeof raw.type === 'string' ? raw.type : 'Ride'),
       notes,
-      ownedByApp: typeof row.external_id === 'string' && row.external_id.startsWith('ai-coach-goal:'),
+      ownedByApp: isAppOwnedGoalExternalId(row.external_id),
     });
   }
   return out;
@@ -486,7 +498,7 @@ export async function createIcuGoal(input: IcuGoalInput): Promise<{ ok: true; go
   const client = getIntervalsClient();
   if (!client) return { ok: false, error: 'Connect Intervals.icu in Settings to add event goals to your calendar.' };
   const v = clean.value;
-  const externalId = `ai-coach-goal:${randomUUID()}`;
+  const externalId = `${GOAL_EXTERNAL_ID_PREFIX}${randomUUID()}`;
   const payload: IcuEventPayload = {
     category: categoryFromPriority(v.priority),
     start_date_local: `${v.date}T00:00:00`,
@@ -521,7 +533,7 @@ export async function updateIcuGoal(eventId: number, input: IcuGoalInput): Promi
   if (!clean.ok) return clean;
   const existing = get<IcuEventRow>('SELECT * FROM icu_events WHERE event_id = ?', eventId);
   if (!existing) return { ok: false, error: 'Goal not found. Sync from Intervals.icu and try again.' };
-  if (!existing.external_id || !existing.external_id.startsWith('ai-coach-goal:')) {
+  if (!isAppOwnedGoalExternalId(existing.external_id)) {
     return { ok: false, error: 'This race was created in Intervals.icu; edit it there. Only goals added from this page can be changed here.' };
   }
   const client = getIntervalsClient();
@@ -554,7 +566,7 @@ export async function updateIcuGoal(eventId: number, input: IcuGoalInput): Promi
 export async function deleteIcuGoal(eventId: number): Promise<{ ok: boolean; error?: string }> {
   const existing = get<IcuEventRow>('SELECT * FROM icu_events WHERE event_id = ?', eventId);
   if (!existing) return { ok: false, error: 'Goal not found.' };
-  if (!existing.external_id || !existing.external_id.startsWith('ai-coach-goal:')) {
+  if (!isAppOwnedGoalExternalId(existing.external_id)) {
     return { ok: false, error: 'This race was created in Intervals.icu and can only be removed there.' };
   }
   const client = getIntervalsClient();

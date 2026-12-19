@@ -107,7 +107,7 @@ describe('IntervalsClient', () => {
     expect(call.url).toBe(
       'https://intervals.icu/api/v1/athlete/a%2Fb%20c%3Fd/events?oldest=2026-01-01T00%3A00%3A00%2B02%3A00&newest=2026-01-07T23%3A59%3A59%2B02%3A00',
     );
-    expect(call.headers.get('user-agent')).toMatch(/ai-coach/);
+    expect(call.headers.get('user-agent')).toMatch(/intervallwerk/);
   });
 
   it('getAthlete returns only whitelisted fields, strips secrets and sanitizes embedded sportSettings', async () => {

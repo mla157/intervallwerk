@@ -8,7 +8,7 @@ import {
   type WeatherEvaluation,
   type WeatherSlot,
   type WeatherTag,
-} from '@ai-coach/core';
+} from '@intervallwerk/core';
 import { all, audit, get, getJsonState, localDateString, nowIso, run, setState } from './db';
 import { getIntervalsClient, getWeatherState } from './intervals-service';
 import { getSettings, startTimeForDate, type AppSettings } from './settings';

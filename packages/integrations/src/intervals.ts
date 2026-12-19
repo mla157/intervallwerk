@@ -277,7 +277,7 @@ interface RequestOptions {
   allowEmpty?: boolean;
 }
 
-const DEFAULT_USER_AGENT = 'ai-coach/0.1 (self-hosted; @ai-coach/integrations)';
+const DEFAULT_USER_AGENT = 'intervallwerk/0.1 (self-hosted; @intervallwerk/integrations)';
 const MAX_SNIPPET_LENGTH = 280;
 
 interface BufferLike {

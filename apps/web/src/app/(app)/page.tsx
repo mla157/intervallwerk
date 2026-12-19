@@ -13,7 +13,7 @@ import {
   saveManualWeatherAction,
   syncNowAction,
 } from '@/actions/coach';
-import { IconArrow, IconBolt, IconChat, IconCheck, IconLock, IconRefresh, IconSpark, IconWeather } from '@/components/Icons';
+import { IconArrow, IconChat, IconCheck, IconLock, IconPlan, IconRefresh, IconSpark, IconWeather } from '@/components/Icons';
 import { all, localDateString } from '@/lib/db';
 import { getIntervalsConnection, getLatestMetrics, isIntervalsConnected } from '@/lib/intervals-service';
 import { getOrComputeReadiness, getCheckinRow } from '@/lib/readiness-service';
@@ -31,7 +31,7 @@ import {
 import { addDays, mondayOf, weekdayMon0 } from '@/lib/db';
 import { fmtDate, fmtDuration, fmtLongDate, fmtTemp, timeAgo, titleCase } from '@/lib/format';
 import type { ActivityRow, PlannedWorkoutRow, WeatherAdjustmentRow } from '@/lib/types';
-import type { WeatherEvaluation } from '@ai-coach/core';
+import type { WeatherEvaluation } from '@intervallwerk/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -126,12 +126,12 @@ export default async function TodayPage() {
               </div>
             </div>
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-              <p className="small" style={{ color: 'var(--text)' }}>{r.summary || 'Log a quick check-in so the coach can assess your day.'}</p>
+              <p className="small">{r.summary || 'Log a quick check-in so the coach can assess your day.'}</p>
               <div className="driver-list">
                 {p.drivers.slice(0, 5).map((d) => (
                   <div key={d.key} className="driver">
                     <span className={`driver-mark ${d.direction === 'positive' ? 'pos' : d.direction === 'negative' ? 'neg' : 'neu'}`}>{d.direction === 'positive' ? '+' : d.direction === 'negative' ? '−' : '•'}</span>
-                    <span><strong style={{ color: 'var(--text)' }}>{d.label}:</strong> {d.detail}</span>
+                    <span><strong>{d.label}:</strong> {d.detail}</span>
                   </div>
                 ))}
                 {p.drivers.length === 0 ? <div className="driver"><span className="driver-mark neu">•</span><span>No wearable baseline yet — a quick check-in is enough to get a recommendation.</span></div> : null}
@@ -242,7 +242,7 @@ export default async function TodayPage() {
             <div className="weather-strip">
               <div className="weather-dot"><IconWeather size={20} /></div>
               <div>
-                <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmtTemp(weatherToday.feelsLikeC ?? weatherToday.tempC, settings.unitTemp)}</div>
+                <div className="weather-temp">{fmtTemp(weatherToday.feelsLikeC ?? weatherToday.tempC, settings.unitTemp)}</div>
                 <div className="small muted">feels like{weatherToday.feelsLikeC !== undefined ? ` · air ${fmtTemp(weatherToday.tempC, settings.unitTemp)}` : ''}{weatherToday.condition ? ` · ${weatherToday.condition}` : ''}</div>
               </div>
               <div className="stack-sm" style={{ marginLeft: 'auto', minWidth: 130 }}>
@@ -259,27 +259,34 @@ export default async function TodayPage() {
           )}
 
           <div className="divider" />
-          <div className="small strong">Manual weather override for today</div>
-          <div className="tiny muted mt-4">Use when training somewhere else or the forecast is missing. Feeds the same deterministic rules.</div>
-          <form action={saveManualWeatherAction} className="mt-12 stack-sm">
-            <input type="hidden" name="date" value={today} />
-            <div className="row wrap" style={{ gap: 8 }}>
-              {WEATHER_TAG_OPTIONS.map((t) => (
-                <label key={t.value} className="check" style={{ padding: '4px 8px', border: '1px solid var(--border-soft)', borderRadius: 8, background: 'rgba(10,16,23,0.5)' }}>
-                  <input type="checkbox" name="weather_tags" value={t.value} defaultChecked={manualTags.includes(t.value)} /> {t.label}
-                </label>
-              ))}
-            </div>
-            <div className="row wrap">
-              <button className="btn btn-sm" type="submit">Apply manual tags</button>
-            </div>
-          </form>
-          {manualTags.length ? (
-            <form action={clearManualWeatherAction} className="mt-8">
+          <details className="fold weather-manual" open={manualTags.length > 0}>
+            <summary>
+              <span className="small strong">
+                Manual weather override for today
+                {manualTags.length ? <span className="badge amber" style={{ marginLeft: 6 }}>{manualTags.length} active</span> : null}
+              </span>
+              <span className="tiny muted">Training somewhere else or the forecast is missing? Tags feed the same deterministic rules.</span>
+            </summary>
+            <form action={saveManualWeatherAction} className="stack-sm">
               <input type="hidden" name="date" value={today} />
-              <button className="btn btn-xs btn-ghost" type="submit">Clear manual tags</button>
+              <div className="row wrap" style={{ gap: 7 }}>
+                {WEATHER_TAG_OPTIONS.map((t) => (
+                  <label key={t.value} className="check chip-check">
+                    <input type="checkbox" name="weather_tags" value={t.value} defaultChecked={manualTags.includes(t.value)} /> {t.label}
+                  </label>
+                ))}
+              </div>
+              <div className="row wrap">
+                <button className="btn btn-sm" type="submit">Apply manual tags</button>
+              </div>
             </form>
-          ) : null}
+            {manualTags.length ? (
+              <form action={clearManualWeatherAction} className="mt-8">
+                <input type="hidden" name="date" value={today} />
+                <button className="btn btn-xs btn-ghost" type="submit">Clear manual tags</button>
+              </form>
+            ) : null}
+          </details>
 
           {fixedAdvisories.map((a) => (
             <div key={a.title} className="notice warn mt-12">
@@ -351,23 +358,32 @@ export default async function TodayPage() {
         </section>
 
         <div className="grid cols-3">
-          <div className="card card-pad">
-            <div className="stat-label">Active plan</div>
+          <div className="card card-pad quick-card">
+            <div className="quick-card-top">
+              <span className="stat-label">Active plan</span>
+              <span className="quick-icon"><IconPlan size={16} /></span>
+            </div>
             <div className="stat-value">{plannedWindow ? `${plannedWindow.weeks} weeks` : 'None yet'}</div>
             <div className="stat-note">{plannedWindow ? `From ${fmtDate(plannedWindow.start_date, { day: 'numeric', month: 'short' })}${remainingDays !== null ? ` · ${remainingDays} days of window left` : ''}` : 'Generate a draft plan on the Plan page or Setup guide.'}</div>
-            <Link href="/plan" className="btn btn-sm mt-12">Go to plan</Link>
+            <Link href="/plan" className="quick-link">Go to plan <IconArrow size={14} /></Link>
           </div>
-          <div className="card card-pad">
-            <div className="stat-label">WeatherAdjustments</div>
+          <div className="card card-pad quick-card">
+            <div className="quick-card-top">
+              <span className="stat-label">Weather adjustments</span>
+              <span className="quick-icon"><IconWeather size={16} /></span>
+            </div>
             <div className="stat-value">{settings.weatherEnabled ? (hasForecast ? 'Forecast live' : 'Manual / waiting') : 'Disabled'}</div>
             <div className="stat-note">{settings.weatherEnabled ? `${proposals.length} active adjustment${proposals.length === 1 ? '' : 's'} today · sensitivity ${settings.weatherSensitivity}` : 'Enable in Settings.'}</div>
-            <Link href="/settings#weather" className="btn btn-sm mt-12">Weather settings</Link>
+            <Link href="/settings#weather" className="quick-link">Weather settings <IconArrow size={14} /></Link>
           </div>
-          <div className="card card-pad">
-            <div className="stat-label">Ask your coach</div>
-            <div className="stat-value" style={{ fontSize: 18 }}>Explain or adjust</div>
+          <div className="card card-pad quick-card">
+            <div className="quick-card-top">
+              <span className="stat-label">Ask your coach</span>
+              <span className="quick-icon"><IconChat size={16} /></span>
+            </div>
+            <div className="stat-value">Explain or adjust</div>
             <div className="stat-note">Chat can answer using your plan, readiness and weather — plan edits still need your approval and manual publish.</div>
-            <Link href="/coach" className="btn btn-sm mt-12"><IconChat size={14} /> Open coach chat</Link>
+            <Link href="/coach" className="quick-link">Open coach chat <IconArrow size={14} /></Link>
           </div>
         </div>
       </div>

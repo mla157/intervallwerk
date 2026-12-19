@@ -1,5 +1,5 @@
 {
-  "name": "intervals-ai-coach",
+  "name": "intervallwerk",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -8,11 +8,11 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @ai-coach/web",
-    "build": "npm run build -w @ai-coach/web",
-    "start": "npm run start -w @ai-coach/web",
-    "test": "npm run test -w @ai-coach/core && npm run test -w @ai-coach/integrations",
-    "typecheck": "npm run typecheck -w @ai-coach/core && npm run typecheck -w @ai-coach/integrations && npm run typecheck -w @ai-coach/web",
+    "dev": "npm run dev -w @intervallwerk/web",
+    "build": "npm run build -w @intervallwerk/web",
+    "start": "npm run start -w @intervallwerk/web",
+    "test": "npm run test -w @intervallwerk/core && npm run test -w @intervallwerk/integrations",
+    "typecheck": "npm run typecheck -w @intervallwerk/core && npm run typecheck -w @intervallwerk/integrations && npm run typecheck -w @intervallwerk/web",
     "seed:demo": "tsx scripts/seed-demo.ts"
   },
   "engines": {

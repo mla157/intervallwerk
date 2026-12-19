@@ -1,4 +1,4 @@
-import { AiClient, defaultAiBaseUrl, type AiMessage, type AiProvider } from '@ai-coach/integrations';
+import { AiClient, defaultAiBaseUrl, type AiMessage, type AiProvider } from '@intervallwerk/integrations';
 import type { ZodType } from 'zod';
 import { audit, get, getJsonState, nowIso, run, setState } from './db';
 import { decryptSecret, encryptSecret } from './crypto';
@@ -17,8 +17,8 @@ export interface AiConnectionRow {
 export const AI_PROVIDERS: Array<{ value: AiProvider; label: string; hint: string; defaultModel: string; needsKey: boolean }> = [
   {
     value: 'opencode-go',
-    label: 'OpenCode Go (via internal go-proxy)',
-    hint: 'Uses your OpenCode Go allowance through the bundled header-injecting proxy. The app sends your key to the proxy; the proxy adds x-opencode-session.',
+    label: 'OpenCode Go (via companion go-proxy)',
+    hint: 'Uses your OpenCode Go allowance through the optional, separately run go-proxy project. The app sends your key to that proxy; the proxy adds x-opencode-session.',
     defaultModel: 'deepseek-v4.1-flash',
     needsKey: true,
   },
@@ -92,7 +92,7 @@ function isPrivateHostname(host: string): boolean {
 }
 
 /**
- * SSRF guard for custom AI endpoints. OpenCode Go is allowed to target the internal go-proxy.
+ * SSRF guard for custom AI endpoints. OpenCode Go is allowed to target the companion go-proxy.
  * Private/local targets (Ollama, LM Studio, ...) require ALLOW_LOCAL_AI=true; cloud metadata is always blocked.
  */
 export function aiBaseUrlError(provider: AiProvider, baseUrl: string): string | null {

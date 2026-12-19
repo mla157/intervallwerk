@@ -1,6 +1,8 @@
 import Link from 'next/link';
-import { approveProposalAction, clearChatAction, rejectProposalAction, sendChatAction } from '@/actions/chat';
-import { IconChat, IconCheck, IconSpark, IconWeather } from '@/components/Icons';
+import { approveProposalAction, clearChatAction, rejectProposalAction } from '@/actions/chat';
+import { ChatComposer } from '@/components/ChatComposer';
+import { ChatScroller } from '@/components/ChatScroller';
+import { IconChat, IconCheck, IconWeather } from '@/components/Icons';
 import { getAiConnection } from '@/lib/ai-service';
 import { getChatMessages, getPendingProposals } from '@/lib/chat-service';
 import { getState } from '@/lib/db';
@@ -47,32 +49,29 @@ export default async function CoachPage() {
             </div>
           </div>
 
-          <div className="chat-box" style={{ flex: 1 }}>
-            {messages.length === 0 ? (
-              <div className="empty" style={{ margin: 'auto 0' }}>
-                <div className="strong" style={{ color: 'var(--text)', marginBottom: 8 }}>Ask your coach anything, or try one of these:</div>
-                <div className="stack-sm small" style={{ textAlign: 'left', maxWidth: 460, margin: '0 auto' }}>
-                  <div>• “Why is my readiness amber today?”</div>
-                  <div>• “It&apos;s 33 °C — should I ride outside?”</div>
-                  <div>• “Move session 12 to 2026-12-24”</div>
-                  <div>• “Ease session 5 — I slept badly.”</div>
-                  <div>• “What should I focus on in tomorrow&apos;s session?”</div>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <ChatScroller>
+              {messages.length === 0 ? (
+                <div className="empty" style={{ margin: 'auto 0' }}>
+                  <div className="strong" style={{ marginBottom: 8, fontSize: 14 }}>Ask your coach anything — or start with one of these:</div>
+                  <ul className="chat-empty-prompts">
+                    <li>“Why is my readiness amber today?”</li>
+                    <li>“It&apos;s 33 °C — should I ride outside?”</li>
+                    <li>“Give me today&apos;s snapshot.”</li>
+                    <li>“What should I focus on in tomorrow&apos;s session?”</li>
+                  </ul>
                 </div>
-              </div>
-            ) : null}
-            {messages.map((m) => (
-              <div key={m.id} className={`chat-msg ${m.role}`}>{m.content}</div>
-            ))}
+              ) : null}
+              {messages.map((m) => (
+                <div key={m.id} className={`chat-row ${m.role}`}>
+                  <div className="chat-role">{m.role === 'user' ? 'You' : m.role === 'assistant' ? 'Coach' : 'System'}</div>
+                  <div className="chat-msg">{m.content}</div>
+                </div>
+              ))}
+            </ChatScroller>
           </div>
 
-          <form action={sendChatAction} className="mt-16">
-            <label className="label" htmlFor="message">Message your coach</label>
-            <div className="row" style={{ alignItems: 'flex-end' }}>
-              <textarea className="textarea" id="message" name="message" placeholder="Ask a question or request a change, e.g. “move 12 to 2026-12-24”" required maxLength={2000} style={{ minHeight: 64, flex: 1 }} />
-              <button className="btn btn-primary" type="submit" style={{ height: 44 }}><IconSpark size={15} /> Send</button>
-            </div>
-            <div className="tiny faint mt-8">Commands with a session number or exact title prepare a proposal that you approve. Free-form thinking works best with an AI provider connected.</div>
-          </form>
+          <ChatComposer />
         </section>
 
         <div className="stack">

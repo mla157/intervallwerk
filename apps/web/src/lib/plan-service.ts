@@ -8,11 +8,22 @@ import {
   type Goal,
   type PlannedSessionDraft,
   type PlanWeek,
-} from '@ai-coach/core';
+} from '@intervallwerk/core';
 import { all, audit, addDays, get, localDateString, mondayOf, nowIso, run, setState, weekdayMon0 } from './db';
 import { getIntervalsClient, getLatestMetrics, isIntervalsConnected } from './intervals-service';
 import { getSettings, startTimeForDate, type AppSettings } from './settings';
 import type { ActivityRow, FixedSessionRow, GoalRow, PlanWindowRow, PlannedWorkoutRow } from './types';
+
+/**
+ * External IDs written on Intervals.icu workout events created by this app. The legacy
+ * `ai-coach:` prefix is still filtered out wherever app-owned workouts must be hidden.
+ */
+export const WORKOUT_EXTERNAL_ID_PREFIX = 'intervallwerk:';
+export const LEGACY_WORKOUT_EXTERNAL_ID_PREFIX = 'ai-coach:';
+
+export function newWorkoutExternalId(): string {
+  return `${WORKOUT_EXTERNAL_ID_PREFIX}${randomUUID()}`;
+}
 
 export interface GeneratePlanResult {
   windowId: number;
@@ -224,7 +235,7 @@ export function generatePlanDraft(input: { weeks: number; startDate?: string }):
 }
 
 function insertDraftFromGenerated(windowId: number, s: PlannedSessionDraft, startTime: string | null, createdAt: string): number {
-  const externalId = `ai-coach:${randomUUID()}`;
+  const externalId = newWorkoutExternalId();
   const res = run(
     `INSERT INTO planned_workouts
       (plan_window_id, date, start_time, sport, family, template_id, variant_minutes, indoor, title, purpose, cues_json, why, success_criterion, description, steps_json, duration_min, expected_load, primary_stimulus, key_session, phase, status, source, external_id, locked, weather_adjusted, weather_note, created_at, updated_at)
@@ -287,7 +298,7 @@ export async function publishWorkouts(ids: number[]): Promise<PublishResult> {
       name: r.title,
       description: r.description ?? '',
       moving_time: Math.round((r.duration_min ?? 60) * 60),
-      external_id: r.external_id ?? `ai-coach:${randomUUID()}`,
+      external_id: r.external_id ?? newWorkoutExternalId(),
       indoor: Boolean(r.indoor),
       ...(target ? { target } : {}),
     };
@@ -383,7 +394,7 @@ export function workoutPayloadForIcu(r: PlannedWorkoutRow) {
     name: r.title,
     description: r.description ?? '',
     moving_time: Math.round((r.duration_min ?? 60) * 60),
-    external_id: r.external_id ?? `ai-coach:${randomUUID()}`,
+    external_id: r.external_id ?? newWorkoutExternalId(),
     indoor: Boolean(r.indoor),
     ...(target ? { target } : {}),
   };
@@ -523,7 +534,7 @@ export function getExternalEvents(start: string, end: string): ExternalEventItem
     `SELECT event_id AS eventId, external_id AS externalId, date, end_date AS endDate, category, type, name
      FROM icu_events
      WHERE date >= ? AND date <= ? AND category NOT IN ('WORKOUT')
-       AND (external_id IS NULL OR external_id NOT LIKE 'ai-coach:%')
+       AND (external_id IS NULL OR (external_id NOT LIKE 'ai-coach:%' AND external_id NOT LIKE 'intervallwerk:%'))
      ORDER BY date ASC`,
     start,
     end,

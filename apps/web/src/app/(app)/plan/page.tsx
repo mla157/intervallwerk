@@ -200,16 +200,16 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                       {forecast.fetchedAt ? ` · fetched ${timeAgo(forecast.fetchedAt)}` : ''}
                     </div>
                   ) : null}
-                  <div className="row wrap">
+                  <div className="weather-forecast">
                     {Array.from({ length: Math.min(6, Math.max(0, forecast.start && forecast.end ? 6 : 0)) }, (_, i) => {
                       const d = addDays(today, i);
                       const w = getWeatherDisplayForDate(d, settings);
                       if (!w) return null;
                       return (
-                        <div key={d} className="stat" style={{ flex: '1 1 88px', padding: '10px 11px' }}>
-                          <div className="stat-label">{fmtDate(d, { weekday: 'short' })} {fmtDate(d, { day: 'numeric', month: 'short' })}</div>
-                          <div className="stat-value" style={{ fontSize: 17 }}>{fmtTemp(w.feelsLikeC ?? w.tempC, settings.unitTemp)}</div>
-                          <div className="stat-note">{w.condition ?? `${Math.round(w.windKmh ?? 0)} km/h`}</div>
+                        <div key={d} className="weather-day">
+                          <div className="weather-day-label">{fmtDate(d, { weekday: 'short' })} {fmtDate(d, { day: 'numeric', month: 'short' })}</div>
+                          <div className="weather-day-temp">{fmtTemp(w.feelsLikeC ?? w.tempC, settings.unitTemp)}</div>
+                          <div className="weather-day-note">{w.condition ?? `${Math.round(w.windKmh ?? 0)} km/h`}</div>
                         </div>
                       );
                     })}
@@ -307,7 +307,11 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                         {items.length === 0 ? <div className="tiny faint" style={{ marginTop: 'auto' }}>Rest / open</div> : null}
                         {items.map((it, idx) => (
                           <div key={`${it.kind}-${idx}`} className={`mini-session ${it.kind === 'fixed' ? 'fixed' : it.kind === 'race' ? 'race' : it.key ? 'key' : ''}${it.weather ? ' weather' : ''}`} title={`${it.title} — ${titleCase(it.intent)}`}>
-                            <div className="mini-session-title">{it.weather ? '⚠ ' : ''}{it.kind === 'fixed' ? '🔒 ' : ''}{it.title}</div>
+                            <div className="mini-session-title">
+                              {it.weather ? <span title="Weather proposal" style={{ display: 'inline-flex' }}><IconWeather size={11} /></span> : null}
+                              {it.kind === 'fixed' ? <span title="Fixed & locked" style={{ display: 'inline-flex' }}><IconLock size={11} /></span> : null}
+                              <span>{it.title}</span>
+                            </div>
                             <div className="mini-session-meta">
                               {it.time ? `${it.time} · ` : ''}{it.durationMin ? fmtDuration(it.durationMin) : titleCase(it.intent)}
                               {it.kind === 'planned' ? ` · ${it.status}` : ''}
@@ -428,7 +432,6 @@ function PlannedCard({ p, proposal, settings }: { p: PlannedWorkoutRow; proposal
           {p.expected_load ? <span>≈ {Math.round(p.expected_load)} load</span> : null}
           {p.primary_stimulus ? <span>{titleCase(p.primary_stimulus)}</span> : null}
           {p.phase ? <span>{titleCase(p.phase)}</span> : null}
-          {p.external_id ? <span className="mono tiny faint">{p.external_id}</span> : null}
         </div>
         {p.purpose ? <div className="workout-purpose">{p.purpose}</div> : null}
         {p.weather_note ? <div className="notice warn mt-8" style={{ padding: '8px 10px' }}><strong>Weather note:</strong> {p.weather_note}</div> : null}

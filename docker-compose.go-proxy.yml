@@ -1,0 +1,27 @@
+# Optional Compose override: talk to the standalone companion go-proxy over a
+# shared Docker network (works on Linux, macOS and Windows).
+#
+# The go-proxy itself is NOT part of this project. It lives in its own sibling
+# repository/folder and its Compose file creates a fixed-name Docker network
+# called `go-proxy`:
+#
+#   1) Start the companion proxy first:
+#        cd ../go-proxy && docker compose up -d --build
+#   2) Start Intervallwerk with this override:
+#        docker compose -f docker-compose.yml -f docker-compose.go-proxy.yml up -d --build
+#
+# The app then reaches OpenCode Go through http://go-proxy:8080/v1. Only use
+# this file if you actually run the companion proxy; the plain
+# `docker compose up -d --build` stays a single-service app deployment.
+
+services:
+  app:
+    environment:
+      GO_PROXY_URL: http://go-proxy:8080/v1
+    networks:
+      - default
+      - go-proxy
+
+networks:
+  go-proxy:
+    external: true

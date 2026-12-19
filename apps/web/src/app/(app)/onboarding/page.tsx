@@ -33,12 +33,12 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         </div>
       </div>
 
-      <div className="grid" style={{ gap: 18 }}>
+      <div className="grid onboarding-steps">
         {/* Step 1 */}
-        <section className="card card-pad">
+        <section className="card card-pad step-card">
           <div className="card-head">
-            <div className="row">
-              <span className="badge solid">1</span>
+            <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
+              <span className="step-num done">1</span>
               <div>
                 <div className="card-title">Admin account</div>
                 <div className="card-sub">Your single-athlete local account is ready.</div>
@@ -49,13 +49,13 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         </section>
 
         {/* Step 2 */}
-        <section className="card card-pad">
+        <section className="card card-pad step-card">
           <div className="card-head">
-            <div className="row">
-              <span className={`badge ${icuConnected ? 'green' : ''}`}>2</span>
+            <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
+              <span className={`step-num${icuConnected ? ' done' : ''}`}>2</span>
               <div>
                 <div className="card-title">Connect Intervals.icu</div>
-                <div className="card-sub">Settings → Developer Settings → API key. The key is stored encrypted and only sent to intervals.icu.</div>
+                <div className="card-sub">Settings → Developer Settings → API key. The key is stored encrypted and only sent to Intervals.icu.</div>
               </div>
             </div>
             {icuConnected ? <span className="badge green"><IconCheck size={12} /> {icu?.athlete_name ?? 'Connected'}</span> : <span className="badge amber">Required</span>}
@@ -82,13 +82,13 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         </section>
 
         {/* Step 3 */}
-        <section className="card card-pad">
+        <section className="card card-pad step-card">
           <div className="card-head">
-            <div className="row">
-              <span className={`badge ${aiConnected ? 'green' : ''}`}>3</span>
+            <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
+              <span className={`step-num${aiConnected ? ' done' : ''}`}>3</span>
               <div>
                 <div className="card-title">Bring your own AI <span className="muted" style={{ fontWeight: 500 }}>(optional)</span></div>
-                <div className="card-sub">Use OpenCode Go through the internal go-proxy, OpenCode Console, any OpenAI-compatible API, or local Ollama.</div>
+                <div className="card-sub">Use OpenCode Go through the optional companion go-proxy, OpenCode Console, any OpenAI-compatible API, or local Ollama.</div>
               </div>
             </div>
             {aiConnected ? <span className="badge green"><IconCheck size={12} /> {ai?.model}</span> : ai?.status === 'error' ? <span className="badge red">Test failed</span> : <span className="badge">Optional</span>}
@@ -104,10 +104,10 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         </section>
 
         {/* Step 4 */}
-        <section className="card card-pad">
+        <section className="card card-pad step-card">
           <div className="card-head">
-            <div className="row">
-              <span className={`badge ${goals.length ? 'green' : ''}`}>4</span>
+            <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
+              <span className={`step-num${goals.length ? ' done' : ''}`}>4</span>
               <div>
                 <div className="card-title">Goals &amp; first plan</div>
                 <div className="card-sub">Start with a goal or go straight to a plan. You can refine availability, fixed sessions and preferences afterwards.</div>
@@ -166,7 +166,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
                   <div className="row between"><span className="muted">Planned weeks</span><span>{settings.horizonWeeks} of 16 max</span></div>
                   <div className="row between"><span className="muted">Rest day</span><span>{settings.restDay === null ? 'Flexible' : WEEKDAY_NAMES[settings.restDay]}</span></div>
                   <div className="row between"><span className="muted">Hard days / week</span><span>max {settings.maxHardDays}</span></div>
-                  <div className="row between"><span className="muted">WeatherAdjustments</span><span>{settings.weatherEnabled ? 'On' : 'Off'}</span></div>
+                  <div className="row between"><span className="muted">Weather adjustments</span><span>{settings.weatherEnabled ? 'On' : 'Off'}</span></div>
                 </div>
                 <Link href="/goals" className="btn btn-sm btn-ghost mt-12">Edit goals, availability &amp; fixed sessions <IconArrow size={14} /></Link>
               </div>

@@ -1,8 +1,8 @@
-# AI Endurance Coach for Intervals.icu — Product & Build Plan
+# Intervallwerk — AI Endurance Coach for Intervals.icu · Product & Build Plan
 
-**Working title:** Intervals AI Coach  
+**Product name:** Intervallwerk (*Intervall* + *Werk* — reads as "interval work" in English) · tagline *Your intervals, in gear.* (`Dein Training. In Gang gebracht.`) · independent project, not affiliated with, sponsored or endorsed by Intervals.icu  
 **Status:** Revised plan (v3) · 19 December 2026  
-**Locked constraints:** self-hosted, MIT licence, free to use, Intervals.icu via personal API key, bring-your-own AI key/provider (including OpenCode Go via the `x-opencode-session` injection pattern already used in `zettelrobbe-go`), **max 16-week training-plan horizon**, **all sports with cycling as the flagship**, **manual approval for every Intervals.icu write**, **WeatherAdjustments included in the MVP**.  
+**Locked constraints:** self-hosted, MIT licence, free to use, Intervals.icu via personal API key, bring-your-own AI key/provider (including OpenCode Go via the optional companion `go-proxy` using the `x-opencode-session` injection pattern already used in `zettelrobbe-go`), **max 16-week training-plan horizon**, **all sports with cycling as the flagship**, **manual approval for every Intervals.icu write**, **WeatherAdjustments included in the MVP**.  
 **Market research:** see the companion [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md) for the competitor scan, full feature-gap register and sources.
 
 ---
@@ -31,7 +31,7 @@ The product should feel like a simpler, transparent, self-hosted mix of Interval
 | Plan horizon | **Hard maximum 16 weeks.** Generate a plan for any window of 1–16 weeks; default rolling view is 2 weeks detailed with a 16-week block overview. If the A event is more than 16 weeks away, plan the next 16-week cycle and roll the window forward |
 | Write-back | **Manual approval only** — nothing is published to Intervals.icu without an explicit athlete action; no auto-publish mode |
 | WeatherAdjustments | **MVP** — Intervals.icu forecast + manual override; deterministic sport-aware adjustments (advisory, longer warm-up, intensity cap, cooler/drier time slot, indoor variant, shorten, swap, rest); proposals only, manual publish |
-| AI | Provider-agnostic; default OpenCode Go via internal `go-proxy` sidecar; also OpenCode Console, generic OpenAI-compatible APIs and local Ollama |
+| AI | Provider-agnostic; OpenCode Go via the optional companion `go-proxy` (separate sibling project, not bundled in this repo); also OpenCode Console, generic OpenAI-compatible APIs and local Ollama |
 | Stack | Next.js + TypeScript, SQLite + Drizzle, separate worker process, Docker Compose |
 | Licence | **MIT** |
 | Cost | App is free; Intervals.icu free tier is sufficient; AI cost depends on chosen provider (€0 with a local model or existing OpenCode Go allowance) |
@@ -430,7 +430,7 @@ Cooldown
 ### 4.9 Write-back rules (manual approval only)
 
 - **Hard rule: no automatic publishing.** Plans, roll-forward drafts, readiness adaptations, weather adjustments, time-variant swaps and chat proposals never touch Intervals.icu until the athlete clicks **Approve & publish**. Drafts live only in the app. A batch "Approve selected / Approve all drafts" click is still an explicit manual action.
-- App owns only events it created. Store returned Intervals.icu event IDs; also set a namespaced `external_id` (e.g. `ai-coach:<uuid>`) for reconciliation.
+- App owns only events it created. Store returned Intervals.icu event IDs; also set a namespaced `external_id` (e.g. `intervallwerk:<uuid>`) for reconciliation.
 - Read the calendar first. Events created by the athlete or other apps are **constraints** (races, holidays, fixed sessions, manually added workouts), never edited or deleted.
 - Publish with `POST /athlete/0/events/bulk?upsert=true` containing `category: "WORKOUT"`, `start_date_local: "YYYY-MM-DDT00:00:00"`, `type`, `name`, `description`, `moving_time`, `target` (`POWER`/`HR`/`PACE`/`AUTO` or omit for strength/cross-training), `external_id`.
 - After creation, fetch the returned event/`workout_doc` to confirm Intervals.icu parsed the steps as intended. Update with event ID; delete with `PUT /events/bulk-delete` only for app-owned IDs.
@@ -445,28 +445,31 @@ Cooldown
 
 | Provider | How it connects | Notes |
 |---|---|---|
-| **OpenCode Go** (default if user has a Go plan) | App → internal `go-proxy` sidecar → `https://opencode.ai/inference/go/openai/v1` | Reuses the `zettelrobbe-go` header-injection proxy: adds stable `x-opencode-session` + client `User-Agent`. Default model suggestion: `deepseek-v4.1-flash`. |
+| **OpenCode Go** (default if user has a Go plan) | App → optional companion `go-proxy` (separate project, `../go-proxy`) → `https://opencode.ai/inference/go/openai/v1` | Reuses the `zettelrobbe-go` header-injection pattern: adds stable `x-opencode-session` + client `User-Agent`. Default model suggestion: `deepseek-v4.1-flash`. |
 | **OpenCode Console / pay-as-you-go** | Direct to `https://opencode.ai/inference/openai/v1` with Console balance key | No session header required; avoids Go's coding-agent usage-policy ambiguity. |
 | **Generic OpenAI-compatible** | Base URL + API key + model | OpenAI, OpenRouter, Groq, etc. |
 | **Anthropic** | Native adapter (optional) | Only if easy via the chosen AI SDK; otherwise via an OpenAI-compatible gateway. |
 | **Ollama / local** | `http://ollama:11434/v1` | Zero marginal cost, best privacy; use a tool-capable model and expect slower/less consistent structured output. |
 
-### 5.2 OpenCode Go "session injection" adapter
+### 5.2 OpenCode Go "session injection" via the companion go-proxy
 
-Reuse the proven pattern from `zettelrobbe-go/go-proxy/server.js`, with improvements:
+OpenCode Go is reached through **go-proxy**, a separate companion project that lives outside this repository as a sibling folder/repository (`../go-proxy`, with its own git repo, README, Dockerfile, `docker-compose.yml` and tests). It is **not part of this repository and not bundled** in Intervallwerk's Docker Compose. It generalises the proven pattern from `zettelrobbe-go/go-proxy/server.js`.
 
 ```text
-Browser → ai-coach web/worker → go-proxy:8080 (internal network) → opencode.ai/inference/go/openai/v1
-                                   adds x-opencode-session: ses_ai_coach_<install>
-                                   adds User-Agent (identifies this app honestly)
+Browser → Intervallwerk app → companion go-proxy (../go-proxy, :8080) → opencode.ai/inference/go/openai/v1
+                              adds x-opencode-session: ses_intervallwerk_<install>
+                              sets User-Agent: go-proxy/1.0 (PROXY_USER_AGENT)
 ```
 
-- Sidecar stays on the internal Docker network; no published host port.
-- Key enters the sidecar only via the app's `Authorization` header; never baked into the image or exposed to the browser.
-- `GO_SESSION_ID` is a stable per-install value (config/env) so routing/cache stays warm. Add a `/health` endpoint, request size/timeout limits, and no request logging by default.
+- Generic, dependency-free Node >= 22 header-injecting reverse proxy for OpenCode Go / OpenAI-compatible upstreams: forwards `/v1/...` to `UPSTREAM`, preserves the caller's `Authorization` header, sets `x-opencode-session` from `GO_SESSION_ID`, replaces `User-Agent` with `PROXY_USER_AGENT` (default `go-proxy/1.0`), exposes `/health`, enforces body-size/timeout limits, logs no bodies or headers and does not store keys.
+- Defaults: `HOST=127.0.0.1` (bare Node), `PORT=8080`, `UPSTREAM=https://opencode.ai/inference/go/openai/v1`, `GO_SESSION_ID=ses_go_proxy_01`, `PROXY_USER_AGENT=go-proxy/1.0`; its Docker Compose publishes `127.0.0.1:8080:8080`.
+- Start it separately: bare Node `cd ../go-proxy && npm start` (or `node server.js`); Docker `cd ../go-proxy && docker compose up -d --build`.
+- Intervallwerk's own `docker-compose.yml` runs a single `app` service (container `intervallwerk`) on `${APP_PORT:-3000}:3000`, volume `intervallwerk-data` at `/data`, and passes `GO_PROXY_URL` (compose default `http://host.docker.internal:8080/v1`, with `extra_hosts: host.docker.internal:host-gateway`; this reaches the host-loopback proxy directly on Docker Desktop, while on Linux a shared Docker network with the proxy is the reliable path and `GO_PROXY_URL` can be overridden to `http://go-proxy:8080/v1`). No `go-proxy` service, container or network inside this repo, and no `depends_on` go-proxy. Locally the app defaults to `GO_PROXY_URL` or `http://localhost:8080/v1`.
+- `GO_SESSION_ID` is a stable per-install value kept constant so routing/cache stays warm; it is not an API key. The key enters the proxy only via the app's `Authorization` header per request; it is never baked into an image or exposed to the browser.
 - Prefer configuring provider/model/key in the UI (encrypted at rest) with optional env-var override. `docker-compose.yml` shows placeholders only.
-- Same proxy code can be extended if more headers are required later; keep it provider-specific and small.
-- **Caveat to surface in Settings:** OpenCode Go is intended for coding agents and monitors usage for abuse; Go plan allowances may change. If the athlete wants zero ambiguity, use an OpenCode Console balance key or another provider. The adapter layer makes switching a two-field change.
+- For OpenCode Console through the proxy, set the proxy's `UPSTREAM=https://opencode.ai/inference/openai/v1`.
+- Environment variables owned by the companion project: `GO_SESSION_ID`, `UPSTREAM`, `PROXY_USER_AGENT`, `PORT`, `HOST`, `MAX_BODY_BYTES`, `UPSTREAM_TIMEOUT_MS`. Intervallwerk's `.env.example` holds app settings only (`APP_PORT`, `APP_SECRET`, optional `GO_PROXY_URL` override).
+- **Caveat to surface in Settings:** OpenCode Go is intended for coding agents and monitors usage for abuse; Go plan allowances may change. If the athlete wants zero ambiguity, use an OpenCode Console balance key or Ollama. The adapter layer makes switching a two-field change.
 - This is header injection into the inference gateway, **not** driving an interactive OpenCode coding-agent session.
 
 ### 5.3 What the model is asked to do
@@ -505,7 +508,7 @@ flowchart LR
   SCH --> DB
   W --> AIG[AI gateway adapter]
   SCH --> AIG
-  AIG -->|OpenCode Go| GP[go-proxy sidecar]
+  AIG -->|"OpenCode Go (optional)"| GP["Companion go-proxy<br/>(separate project)"]
   GP --> OCG[OpenCode Go API]
   AIG -->|OpenAI-compatible / Anthropic| EXT[Other LLM APIs]
   AIG -->|local| OL[Ollama]
@@ -530,18 +533,20 @@ flowchart LR
 ### 6.3 Proposed repository layout
 
 ```text
-ai-coach/
-  apps/web/                 # Next.js UI + server actions + API routes
-  packages/core/            # readiness, 16-week planner/load model, all-sport catalog/renderer/validator, stimulus ledger, weather rules
-  packages/integrations/    # intervals-icu client, ai providers, go-proxy client
+intervallwerk/              # root workspace package "intervallwerk"
+  apps/web/                 # Next.js UI + server actions + API routes (@intervallwerk/web)
+  packages/core/            # readiness, 16-week planner/load model, all-sport catalog/renderer/validator, stimulus ledger, weather rules (@intervallwerk/core)
+  packages/integrations/    # intervals-icu client, ai providers, go-proxy client (@intervallwerk/integrations)
   packages/db/              # Drizzle schema + migrations
   apps/worker/              # scheduled jobs + queue processor
-  go-proxy/                 # optional OpenCode Go header-injection sidecar
-  docker-compose.yml
+  docker-compose.yml        # single app service (no proxy bundled)
+  docker-compose.go-proxy.yml  # optional override: attaches app to the companion go-proxy's external network
   .env.example
   PLAN.md
   MARKET_RESEARCH.md
 ```
+
+The optional OpenCode Go proxy is a separate companion project at `../go-proxy` (own git repo, README, Dockerfile, `docker-compose.yml`, tests) — not part of this repository.
 
 ### 6.4 Data model (initial)
 
@@ -550,7 +555,7 @@ ai-coach/
 | `users`, `sessions` | Single admin user; hashed password; cookie sessions |
 | `settings` | Units, timezone, detailed plan horizon **1–16 weeks** (default 2 rolling), plan day/time, primary sport (default cycling), enabled sports, check-in prefs, weather prefs (adjustments enabled, default forecast location ID, default training time per weekday, indoor-access default, sensitivity Low/Standard/High). **No auto-publish flag — writes are always manual** |
 | `intervals_connection` | Encrypted API key, athlete ID, status, last sync, scopes/notes |
-| `ai_connections` | Provider (`opencode-go`, `opencode-compatible/console`, `openai-compatible`, `anthropic`, `ollama`), base URL, model, encrypted key, Go session ID, last test status |
+| `ai_connections` | Provider (`opencode-go`, `opencode-compatible/console`, `openai-compatible`, `anthropic`, `ollama`), base URL, model, encrypted key, last test status |
 | `goals` | Type (event / performance goal / consistency-health), sport, date, priority A/B/C, distance/elevation, metric + target (e.g. FTP, 5K time), notes, linked ICU event ID |
 | `availability` | Weekday, max minutes, allowed sports, indoor/outdoor, preferred long day, notes |
 | `fixed_sessions` | Weekly or one-off locked session: sport, day/time, duration, expected intensity/RPE, linked ICU event/activity, notes; counts toward hard-day and load budgets |
@@ -626,7 +631,7 @@ Long-running AI calls happen in worker jobs; UI shows progress and streams chat 
 - **Data minimization / transparency:** store only what the coach uses; no analytics/telemetry; a settings page explains what data goes to the AI provider and shows the last payload summary; one-click export and delete of local data + disconnect instructions.
 - **Backups:** document SQLite volume backup; secrets encryption key is required to restore.
 - **Health disclaimer:** not a medical device; readiness/illness guidance is informational, not diagnosis; athlete remains responsible for decisions and should consult a professional when appropriate. Clear "AI can make mistakes — review before publishing" notice.
-- **Licensing/compliance:** source released under the **MIT licence**; include a privacy notice and contact/operator details in README even for self-hosting; state clearly that the project is not affiliated with or endorsed by Intervals.icu.
+- **Licensing/compliance:** source released under the **MIT licence**; include a privacy notice and contact/operator details in README even for self-hosting; state clearly that **Intervallwerk** is an independent project, not affiliated with, sponsored or endorsed by Intervals.icu ("Intervals.icu" is used only to describe compatibility/integration).
 
 ---
 
@@ -658,9 +663,9 @@ Goal: prove the integration details that are expensive to get wrong later.
 - Create test `WORKOUT` events on free future dates for representative sports — cycling (power text), running (pace text), swimming, strength (`WeightTraining`) and a generic sport — via `/events/bulk`; inspect returned event/`workout_doc`, load and duration; test update via ID, `external_id` upsert and bulk-delete. Document which sport formats parse cleanly.
 - Confirm scale direction of subjective wellness fields and whether `readiness` is populated; check `start_date_local` handling and timezone.
 - Fetch `weather-config`, `weather-forecast` and one activity's `weather-summary`; record the real nested shape, available fields, forecast horizon and 3-hourly slots (OpenAPI schema is incomplete); test the no-location and missing-feels-like cases.
-- Test `go-proxy` → OpenCode Go with a structured JSON request and a tool-calling request using `deepseek-v4.1-flash`; record latency, token usage and failure modes. Also test one local/generic provider; sanity-check a batched 16-week session-selection prompt/cost.
+- Test the companion `go-proxy` (`../go-proxy`, started separately) → OpenCode Go with a structured JSON request and a tool-calling request using `deepseek-v4.1-flash`; record latency, token usage and failure modes. Also test one local/generic provider; sanity-check a batched 16-week session-selection prompt/cost.
 
-**Exit criteria:** documented request/response fixtures per sport, weather fixtures (including missing/partial data), a verified publish/update/delete recipe under manual approval, a working AI call through the proxy and a realistic per-plan token/cost estimate. If Intervals.icu write-back or weather data fails, fix scope before building UI.
+**Exit criteria:** documented request/response fixtures per sport, weather fixtures (including missing/partial data), a verified publish/update/delete recipe under manual approval, a working AI call through the companion proxy and a realistic per-plan token/cost estimate. If Intervals.icu write-back or weather data fails, fix scope before building UI.
 
 ### Phase 1 — Foundation, connection and sync (3–5 days)
 
@@ -709,7 +714,7 @@ Goal: prove the integration details that are expensive to get wrong later.
 
 - Failure-path tests (429/500, invalid AI JSON, timeout, duplicate sync, external calendar edits, 16-week boundary, fixed-session conflicts, missing/stale/partial weather forecast, conflicting weather + readiness rules).
 - Playwright E2E, golden workout tests per sport, weather rule golden tests, backup/restore and migration test.
-- Docker production build, `.env.example`, OpenCode Go sidecar compose profile, setup/upgrade docs, privacy/disclaimer docs, weather-safety notes, sample screenshots, MIT `LICENSE`.
+- Docker production build, single-service app compose (`.env.example` with app settings only), companion `go-proxy` quick-start docs (separate project at `../go-proxy`), setup/upgrade docs, privacy/disclaimer docs, weather-safety notes, sample screenshots, MIT `LICENSE`.
 - Security pass: auth, CSRF, secret redaction, SSRF, export/delete data. Tag v0.1.
 
 **Total:** ~25–39 focused build days, typically ~30–35 (about 6–8 weeks part-time, well inside 16 calendar weeks even at a relaxed pace). Phase 2a is the go/no-go checkpoint for product usefulness; Phase 2b completes the MVP scope including WeatherAdjustments.
@@ -784,8 +789,10 @@ Goal: prove the integration details that are expensive to get wrong later.
 | WeatherAdjustments | **In MVP scope:** Intervals.icu forecast + manual tags; deterministic sport-aware heat/cold/wind/rain/storm rules; advisory, warm-up, intensity cap, safer slot, indoor variant, shorten, downgrade, swap, rest; proposals only, manual publish |
 | Licence | **MIT** |
 | Cost model | App free/self-hosted; Intervals.icu free tier; AI provider paid by user or free with local model/existing allowance |
-| Default AI | OpenCode Go via `go-proxy` (`deepseek-v4.1-flash` suggested), with OpenCode Console, generic OpenAI-compatible and Ollama fallbacks |
-| Stack | Next.js + TypeScript + SQLite + separate worker; Docker Compose; optional `go-proxy` sidecar |
+| Default AI | OpenCode Go via the optional companion `go-proxy` (`deepseek-v4.1-flash` suggested), with OpenCode Console, generic OpenAI-compatible and Ollama fallbacks |
+| Stack | Next.js + TypeScript + SQLite + separate worker; Docker Compose (single `app` service); optional companion `go-proxy` lives in a separate sibling project (`../go-proxy`), not bundled in this repo |
+| Product name | **Intervallwerk** - German *Intervall* + *Werk*, reads as "interval work" in English; tagline *Your intervals, in gear.* (`Dein Training. In Gang gebracht.`); independent project, not affiliated with, sponsored or endorsed by Intervals.icu |
+| Brand & UI | **Werkstatt design system**: warm paper canvas (`#f3f0e8`), graphite instrument panels (`#131411`), signal orange accent (`#ff5a1f`); Archivo + Instrument Sans + JetBrains Mono self-hosted via `next/font`; logo "interval W" = four rounded efforts with recovery gaps rising left to right (orange tile + Archivo wordmark); responsive desktop/mobile layouts; tokens in `apps/web/src/app/globals.css`; brand lockup in `components/Brand.tsx`, favicon `app/icon.svg` |
 | Feedback/check-in write-back | Stored locally in v1; no write-back to Intervals.icu wellness/activity fields |
 | Multi-athlete | Not in v1; OAuth + Postgres when needed (Intervals.icu API terms) |
 
@@ -799,7 +806,6 @@ Goal: prove the integration details that are expensive to get wrong later.
 | Rest day | One full rest day/week; athlete picks day | Can be overridden in settings |
 | Weather thresholds | Standard sensitivity (table in §4.7), default session time 08:00, indoor access off unless configured | All tunable; Low/High sensitivity shifts heat/cold thresholds; lightning/ice hard rules remain |
 | Notifications | In-app only in v1; ntfy/email in v1.1 | Quiet hours; no spam |
-| App name | Working title "Intervals AI Coach" | Rename before public release; avoid implying official affiliation with Intervals.icu |
 
 ---
 
@@ -807,7 +813,7 @@ Goal: prove the integration details that are expensive to get wrong later.
 
 The product choices are now locked: **all sports (cycling flagship)**, **manual-only publishing**, **MIT**, **16-week maximum horizon**, and **WeatherAdjustments in the MVP**. No further product decisions block the start of build.
 
-1. Run Phase 0 with a real Intervals.icu personal key and the existing OpenCode Go proxy pattern; capture sanitized fixtures, including a parse matrix across sport types and live weather forecast payloads.
+1. Run Phase 0 with a real Intervals.icu personal key and the companion `go-proxy` (`../go-proxy`) for OpenCode Go; capture sanitized fixtures, including a parse matrix across sport types and live weather forecast payloads.
 2. Scaffold Phase 1 and ship **Phase 2a** (cycling-first 16-week planner + manual publish) as the first usable release.
 3. Add **Phase 2b** (all-sport coverage, fixed sessions, feedback, variety, WeatherAdjustments engine) before chat.
 4. Review `MARKET_RESEARCH.md` P1 list once v0.1 is usable; pick v1.1 features from usage feedback, not speculation.
@@ -819,7 +825,7 @@ The product choices are now locked: **all sports (cycling flagship)**, **manual-
 - [ ] Confirm `external_id`/`upsert`, `start_date_local`/timezone behavior, 112-day event range and rate-limit headers.
 - [ ] Confirm subjective wellness scale directions, whether `readiness` is present, and where eFTP/`sportInfo` values appear.
 - [ ] Fetch `weather-config`, `weather-forecast` and `activity/{id}/weather-summary`; record real nested fields, forecast horizon/slots, multi-location behavior, no-location and missing-field behavior; confirm the OpenAPI schema mismatch.
-- [ ] Verify `go-proxy` + OpenCode Go structured output and tool calling; measure latency/tokens for a single week and for batched 16-week selection.
+- [ ] Verify the companion `go-proxy` (`../go-proxy`, started separately) + OpenCode Go structured output and tool calling; measure latency/tokens for a single week and for batched 16-week selection.
 - [ ] Confirm feedback/check-in storage is local-only and export/delete works.
 - [ ] Sanitize and store fixtures; ensure no real API keys or athlete `icu_api_key` values are written to fixtures/logs.
 
