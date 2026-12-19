@@ -412,4 +412,247 @@ describe('IntervalsClient', () => {
   });
 });
 
-// __REST_TESTS__
+describe('IntervalsClient error handling', () => {
+  it('maps HTTP errors to IntervalsApiError with status, Retry-After seconds and redacted body snippets', async () => {
+    const authFetch = mockFetch(async () =>
+      jsonResponse(
+        { error: `invalid key ${API_KEY}`, icu_api_key: API_KEY, note: 'x'.repeat(900) },
+        { status: 401 },
+      ),
+    );
+    const authError = await captureError(makeClient(authFetch).getAthlete());
+    expect(authError).toBeInstanceOf(IntervalsApiError);
+    expect(authError.name).toBe('IntervalsApiError');
+    expect(authError.status).toBe(401);
+    expect(authError.message).toContain('HTTP 401');
+    expect(authError.message).toContain('[REDACTED]');
+    expect(authError.message).not.toContain(API_KEY);
+    expect(authError.message).not.toContain(`API_KEY:${API_KEY}`);
+    expect(authError.bodySnippet).toBeDefined();
+    expect(authError.bodySnippet!.length).toBeLessThan(300);
+    expect(authError.bodySnippet!).not.toContain(API_KEY);
+    expect(authError.message.length).toBeLessThan(500);
+
+    const rateFetch = mockFetch(async () => textResponse('slow down', { status: 429, headers: { 'Retry-After': '120' } }));
+    const rateError = await captureError(makeClient(rateFetch).listActivities('2026-01-01', '2026-01-31'));
+    expect(rateError.status).toBe(429);
+    expect(rateError.retryAfterSeconds).toBe(120);
+    expect(rateError.bodySnippet).toBe('slow down');
+    expect(rateError.message).toContain('HTTP 429');
+    expect(rateError.message).toContain('slow down');
+
+    // An HTTP-date Retry-After is not numeric and is ignored.
+    const dateFetch = mockFetch(async () =>
+      new Response('busy', { status: 429, headers: { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' } }),
+    );
+    const dateError = await captureError(makeClient(dateFetch).getAthlete());
+    expect(dateError.status).toBe(429);
+    expect(dateError.retryAfterSeconds).toBeUndefined();
+    expect(dateError.bodySnippet).toBe('busy');
+
+    // No body -> no snippet / retry-after values.
+    const emptyFetch = mockFetch(async () => new Response(null, { status: 429 }));
+    const emptyError = await captureError(makeClient(emptyFetch).getAthlete());
+    expect(emptyError.status).toBe(429);
+    expect(emptyError.bodySnippet).toBeUndefined();
+    expect(emptyError.retryAfterSeconds).toBeUndefined();
+
+    const longFetch = mockFetch(async () => textResponse('y'.repeat(1000), { status: 500 }));
+    const longError = await captureError(makeClient(longFetch).getAthlete());
+    expect(longError.status).toBe(500);
+    expect(longError.bodySnippet!.length).toBeLessThan(300);
+    expect(longError.message).toContain('HTTP 500');
+    // Without a numeric Retry-After header the value stays undefined.
+    expect(longError.retryAfterSeconds).toBeUndefined();
+  });
+
+  it('maps network failures and abort/timeout errors to IntervalsApiError with status 0', async () => {
+    const networkFetch = mockFetch(async () => {
+      throw new TypeError(`fetch failed while using ${API_KEY}`);
+    });
+    const networkError = await captureError(makeClient(networkFetch).getAthlete());
+    expect(networkError).toBeInstanceOf(IntervalsApiError);
+    expect(networkError.status).toBe(0);
+    expect(networkError.message).toMatch(/network/i);
+    expect(networkError.message).toContain('fetch failed');
+    expect(networkError.message).not.toContain(API_KEY);
+
+    const timeoutFetch = mockFetch(async () => {
+      throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    });
+    const timeoutError = await captureError(makeClient(timeoutFetch, { timeoutMs: 1234 }).getAthlete());
+    expect(timeoutError.status).toBe(0);
+    expect(timeoutError.message).toMatch(/timed out/i);
+    expect(timeoutError.message).toContain('1234ms');
+
+    const abortFetch = mockFetch(async () => {
+      throw new DOMException('Aborted', 'AbortError');
+    });
+    const abortError = await captureError(makeClient(abortFetch, { timeoutMs: 50 }).getAthlete());
+    expect(abortError.status).toBe(0);
+    expect(abortError.message).toMatch(/timed out/i);
+
+    // The configured timeoutMs is wired through AbortSignal.timeout.
+    const capturedSignals: AbortSignal[] = [];
+    const okFetch = mockFetch(async (_input, init) => {
+      if (init?.signal) capturedSignals.push(init.signal);
+      return jsonResponse([]);
+    });
+    await makeClient(okFetch, { timeoutMs: 25 }).listActivities('2026-01-01', '2026-01-02');
+    expect(capturedSignals).toHaveLength(1);
+    expect(capturedSignals[0]).toBeInstanceOf(AbortSignal);
+    expect(capturedSignals[0].aborted).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(capturedSignals[0].aborted).toBe(true);
+    expect((capturedSignals[0].reason as { name?: string } | undefined)?.name).toBe('TimeoutError');
+  });
+
+  it('fails meaningfully on non-JSON, wrong shapes and empty bodies, and tolerates json()-only mocks', async () => {
+    const htmlFetch = mockFetch(async () =>
+      textResponse('<html>not json</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    );
+    const htmlError = await captureError(makeClient(htmlFetch).listActivities('2026-01-01', '2026-01-31'));
+    expect(htmlError.status).toBe(200);
+    expect(htmlError.message).toMatch(/non-JSON/);
+    expect(htmlError.bodySnippet).toBe('<html>not json</html>');
+
+    const objectInsteadOfArray = await captureError(
+      makeClient(mockFetch(async () => jsonResponse({ activities: [] }))).listActivities('2026-01-01', '2026-01-31'),
+    );
+    expect(objectInsteadOfArray.status).toBe(200);
+    expect(objectInsteadOfArray.message).toMatch(/expected an array but received an object/);
+
+    const settingsObject = await captureError(
+      makeClient(mockFetch(async () => jsonResponse({ ftp: 280 }))).getSportSettings(),
+    );
+    expect(settingsObject.message).toMatch(/expected an array but received an object/);
+
+    const createObject = await captureError(
+      makeClient(mockFetch(async () => jsonResponse({ id: 1 }))).createEvents([
+        { category: 'NOTE', start_date_local: '2026-12-22T00:00:00', name: 'x' },
+      ]),
+    );
+    expect(createObject.message).toMatch(/expected an array but received an object/);
+
+    const arrayInsteadOfObject = await captureError(
+      makeClient(mockFetch(async () => jsonResponse([{ id: 'x' }]))).getAthlete(),
+    );
+    expect(arrayInsteadOfObject.message).toMatch(/expected an object but received an array/);
+
+    const nullAthlete = await captureError(makeClient(mockFetch(async () => jsonResponse(null))).getAthlete());
+    expect(nullAthlete.message).toMatch(/expected an object but received null/);
+
+    const emptyFetch = mockFetch(async () => new Response('', { status: 200 }));
+    const emptyError = await captureError(makeClient(emptyFetch).getAthlete());
+    expect(emptyError.status).toBe(200);
+    expect(emptyError.message).toMatch(/empty response/);
+
+    // Weather forecast tolerates JSON null and reports warnings instead of crashing.
+    const nullForecast = await makeClient(mockFetch(async () => jsonResponse(null))).getWeatherForecast();
+    expect(nullForecast.raw).toBeNull();
+    expect(nullForecast.locations).toEqual([]);
+    expect(nullForecast.warnings.length).toBeGreaterThan(0);
+
+    // A minimal Response-like mock that only implements json() still works.
+    const jsonOnlyMock = mockFetch(async () =>
+      ({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: new Headers(),
+        json: async () => [{ id: 'a1', type: 'Ride' }],
+      }) as unknown as Response,
+    );
+    const fromJsonOnly = await makeClient(jsonOnlyMock).listActivities('2026-01-01', '2026-01-31');
+    expect(fromJsonOnly).toEqual([{ id: 'a1', type: 'Ride' }]);
+  });
+
+  it('testConnection returns ok with a sanitized athlete or a stable failure without throwing', async () => {
+    const okFetch = mockFetch(async () => jsonResponse({ id: 'i1', name: 'Alex', icu_api_key: 'secret-key-xyz' }));
+    const okResult = await makeClient(okFetch).testConnection();
+    expect(okResult).toEqual({ ok: true, athlete: { id: 'i1', name: 'Alex' } });
+    expect(JSON.stringify(okResult)).not.toContain('secret-key-xyz');
+
+    const unauthorized = await makeClient(
+      mockFetch(async () => jsonResponse({ error: 'bad key' }, { status: 401 })),
+    ).testConnection();
+    expect(unauthorized).toEqual({ ok: false, error: 'Invalid Intervals.icu API key', status: 401 });
+
+    const rateLimited = await makeClient(mockFetch(async () => textResponse('too many', { status: 429 }))).testConnection();
+    expect(rateLimited.ok).toBe(false);
+    if (!rateLimited.ok) {
+      expect(rateLimited.error).toMatch(/rate limit/i);
+      expect(rateLimited.status).toBe(429);
+    }
+
+    const serverError = await makeClient(mockFetch(async () => textResponse('boom', { status: 500 }))).testConnection();
+    expect(serverError.ok).toBe(false);
+    if (!serverError.ok) {
+      expect(serverError.status).toBe(500);
+      expect(serverError.error).toContain('HTTP 500');
+    }
+
+    const network = await makeClient(
+      mockFetch(async () => {
+        throw new TypeError('fetch failed');
+      }),
+    ).testConnection();
+    expect(network.ok).toBe(false);
+    if (!network.ok) {
+      expect(network.status).toBe(0);
+      expect(network.error).toMatch(/^Network error:/);
+    }
+
+    const timeout = await makeClient(
+      mockFetch(async () => {
+        throw new DOMException('timeout', 'TimeoutError');
+      }),
+      { timeoutMs: 4321 },
+    ).testConnection();
+    expect(timeout.ok).toBe(false);
+    if (!timeout.ok) {
+      expect(timeout.status).toBe(0);
+      expect(timeout.error).toMatch(/Network error:.*timed out.*4321ms/);
+    }
+
+    const forbidden = await makeClient(mockFetch(async () => jsonResponse({}, { status: 403 }))).testConnection();
+    expect(forbidden.ok).toBe(false);
+    if (!forbidden.ok) {
+      expect(forbidden.status).toBe(403);
+      expect(forbidden.error).toMatch(/denied/i);
+    }
+  });
+
+  it('never logs API keys or secrets to the console during failures', async () => {
+    const spies = [
+      vi.spyOn(console, 'log').mockImplementation(() => {}),
+      vi.spyOn(console, 'info').mockImplementation(() => {}),
+      vi.spyOn(console, 'warn').mockImplementation(() => {}),
+      vi.spyOn(console, 'error').mockImplementation(() => {}),
+      vi.spyOn(console, 'debug').mockImplementation(() => {}),
+    ];
+    const fetchMock = mockFetch(async () =>
+      jsonResponse(
+        { error: `invalid key ${API_KEY}`, icu_api_key: API_KEY, authorization: `Basic ${API_KEY}` },
+        { status: 401 },
+      ),
+    );
+    const client = makeClient(fetchMock);
+    const error = await captureError(client.getAthlete());
+    expect(error.message).not.toContain(API_KEY);
+    await client.testConnection();
+    await captureError(client.listActivities('2026-01-01', '2026-01-31'));
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the global fetch when fetchImpl is not supplied', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([{ id: 'global' }]));
+    const client = new IntervalsClient({ apiKey: API_KEY });
+    const result = await client.listActivities('2026-01-01', '2026-01-02');
+    expect(result).toEqual([{ id: 'global' }]);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(String(fetchSpy.mock.calls[0][0])).toBe(
+      'https://intervals.icu/api/v1/athlete/0/activities?oldest=2026-01-01&newest=2026-01-02',
+    );
+  });
+});

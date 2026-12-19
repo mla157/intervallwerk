@@ -16,6 +16,7 @@ if (!process.env.DATA_DIR) {
 }
 process.env.ENABLE_SCHEDULER = 'false';
 
+async function main() {
 const db = await import('../apps/web/src/lib/db');
 const cryptoLib = await import('../apps/web/src/lib/crypto');
 const settingsLib = await import('../apps/web/src/lib/settings');
@@ -252,3 +253,9 @@ console.log(`Today: ${today} | readiness: ${readiness.score} (${readiness.status
 console.log(`Plan: ${planInfo}; planned_workouts=${planned}; weather_adjustments=${adj}`);
 console.log('Login password: demo-password-123');
 void settings;
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -350,6 +350,9 @@ function describeWeather(item: UnknownRecord): WeatherDescriptor {
     description = cleanString(first.description);
   } else if (typeof first === 'string') {
     description = cleanString(first);
+  } else if (typeof rawWeather === 'string') {
+    // Tolerate simplified payloads where `weather` is a plain condition string.
+    description = cleanString(rawWeather);
   }
 
   if (description === undefined) description = cleanString(item.weather_description);

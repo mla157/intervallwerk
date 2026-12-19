@@ -45,6 +45,9 @@ export interface IcuAthlete {
   sports?: unknown;
   sport_filters?: unknown;
   sportFilters?: unknown;
+  activity_filters?: unknown;
+  activityFilters?: unknown;
+  filters?: unknown;
   sportSettings?: IcuSportSetting[];
 }
 
@@ -417,6 +420,9 @@ function sanitizeAthlete(raw: UnknownRecord, fallbackId: string): IcuAthlete {
   if (raw.sports !== undefined && raw.sports !== null) athlete.sports = raw.sports;
   if (raw.sport_filters !== undefined && raw.sport_filters !== null) athlete.sport_filters = raw.sport_filters;
   if (raw.sportFilters !== undefined && raw.sportFilters !== null) athlete.sportFilters = raw.sportFilters;
+  if (raw.activity_filters !== undefined && raw.activity_filters !== null) athlete.activity_filters = raw.activity_filters;
+  if (raw.activityFilters !== undefined && raw.activityFilters !== null) athlete.activityFilters = raw.activityFilters;
+  if (raw.filters !== undefined && raw.filters !== null) athlete.filters = raw.filters;
 
   if (Array.isArray(raw.sportSettings)) {
     const settings: IcuSportSetting[] = [];
