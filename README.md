@@ -1,10 +1,17 @@
 # Intervallwerk
 
+[![CI](https://github.com/mla157/intervallwerk/actions/workflows/ci.yml/badge.svg)](https://github.com/mla157/intervallwerk/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-ff5a1f.svg)](LICENSE)
+[![Node.js >= 22](https://img.shields.io/badge/node-%3E%3D22-131411.svg)](package.json)
+[![Status: early MVP](https://img.shields.io/badge/status-early%20MVP-a96207.svg)](#roadmap-and-testing)
+
 **Your intervals, in gear.** · *Dein Training. In Gang gebracht.*
 
 Intervallwerk is a single-athlete, self-hosted, recovery-aware AI endurance coach on top of [Intervals.icu](https://intervals.icu). It closes the coaching loop: sync activities, wellness and calendar → assess readiness → plan the next weeks (up to 16 weeks) → review and approve → publish structured workouts to Intervals.icu → review what actually happened. A deterministic training engine owns load math, recovery scoring and safety limits; an optional LLM (your own key or a local model) powers the coach chat, interprets questions and can add a structured change proposal — it never calculates training load and never writes to Intervals.icu on its own.
 
-**Status: early MVP under active development.** The list below describes the MVP scope defined in [`PLAN.md`](PLAN.md); some features may still be incomplete, change, or arrive in a later phase. Nothing in this app is medical advice.
+**Status: early MVP / public preview (`v0.1.0`).** The coaching loop works against the seeded demo workspace and the unit/integration suite. Syncing, publishing and live AI provider calls have not yet been broadly battle-tested against real accounts, and some items in [`PLAN.md`](PLAN.md) may arrive in later phases. Nothing in this app is medical advice.
+
+[Features](#features-mvp-scope) · [Quick start](#quick-start-docker-compose) · [Screenshots](#design--brand) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 **Why "Intervallwerk"?** The name combines German *Intervall* (interval) and *Werk* (work, workshop, gear). It reads as "interval work" in English, and *Werk* also evokes a workshop where training is built and put into gear — hence the tagline *Your intervals, in gear.*
 
@@ -14,7 +21,7 @@ Intervallwerk is a single-athlete, self-hosted, recovery-aware AI endurance coac
 
 Intervallwerk uses a **Werkstatt** design system: graphite instrument panels on a warm paper canvas with signal-orange accents, pairing German workshop precision with cycling telemetry.
 
-- **Logo — the interval W.** Four rounded efforts separated by recovery gaps, rising left to right. The mark works from the 16px favicon (`apps/web/src/app/icon.svg`) to the sign-in panel and is paired with the Archivo wordmark (`Intervall` + orange `werk`). Source: `apps/web/src/components/Icons.tsx` (`LogoMark`) and `apps/web/src/components/Brand.tsx`; standalone vectors: `docs/brand/logo-mark.svg` (orange tile), `logo-mark-dark.svg` (graphite tile) and `logo-mark-glyph.svg` (glyph only).
+- **Logo — the interval W.** Four rounded efforts separated by recovery gaps, rising left to right. The mark works from the 16px favicon (`apps/web/src/app/icon.svg`) to the sign-in panel and is paired with the Archivo wordmark (`Intervall` + orange `werk`). Source: `apps/web/src/components/Icons.tsx` (`LogoMark`) and `apps/web/src/components/Brand.tsx`; standalone vectors: `docs/brand/logo-mark.svg` (orange tile), `logo-mark-dark.svg` (graphite tile) and `logo-mark-glyph.svg` (glyph only); GitHub social preview: `docs/brand/social-preview.png`.
 - **Palette.** Warm paper `#F3F0E8`, carbon `#131411`, signal orange `#FF5A1F` as the primary accent, with semantic green / amber / red / petrol / violet reserved for state. Tokens are defined once in `apps/web/src/app/globals.css`.
 - **Type.** Archivo for display headings and numerals, Instrument Sans for body text, JetBrains Mono for labels, metrics and metadata. All three are self-hosted at build time via `next/font/google` — no runtime requests to Google.
 - **Layout.** A graphite sidebar (navigation, manual-publish reminder, live connection pills) frames a paper canvas; the Today readiness panel is a dark "cockpit" card with a grid motif, while planning, goals, history, chat, settings and onboarding use light surfaces with clear manual-approval cues and a responsive mobile layout.
@@ -34,7 +41,7 @@ Intervallwerk uses a **Werkstatt** design system: graphite instrument panels on 
 - **Post-workout feedback** — planned vs actual comparison, actual weather summary and a 15-second survey (completion, RPE, feel, pain/niggle flag, note); a pain flag feeds next-day readiness and blocks intensity, while other feedback is stored for progression review and coach context.
 - **Coach chat** — context-aware chat that can only propose changes; proposals appear as before/after diff cards and need your approval and manual publish.
 - **Audit log & explainability** — every plan, adaptation, override, approval and calendar write is recorded: what changed, why, and on which data and rules it was based; AI token usage is tracked in Settings.
-- **Bring your own AI — or none** — OpenCode Go via the optional companion [`go-proxy`](../go-proxy) (a separate sibling project), OpenCode Console (pay-as-you-go), any OpenAI-compatible API, or local Ollama. Without an AI provider, planning, readiness, weather rules, manual publishing, chat summaries and command-based proposals still work.
+- **Bring your own AI — or none** — OpenCode Go via the optional companion `go-proxy` (a separate project, not included in this repository), OpenCode Console (pay-as-you-go), any OpenAI-compatible API, or local Ollama. Without an AI provider, planning, readiness, weather rules, manual publishing, chat summaries and command-based proposals still work.
 - **Single-admin self-hosting** — encrypted secret storage, local SQLite, data export and connection secrets never leave the server, Docker Compose, MIT license, no telemetry.
 
 ## Quick start (Docker Compose)
@@ -65,13 +72,13 @@ docker compose down          # stop (data stays in the intervallwerk-data volume
 Compose runs a single **`app`** service (container `intervallwerk`):
 
 - **`app`** — Next.js UI, API routes and in-process scheduler. Published on `${APP_PORT:-3000}:3000`, with the `intervallwerk-data` volume at `/data` (`DATA_DIR=/data`) and `GO_PROXY_URL` defaulting to `http://host.docker.internal:8080/v1`. `extra_hosts: host.docker.internal:host-gateway` lets that name resolve on Linux too; on Docker Desktop it reaches the host-loopback proxy directly, while on Linux a shared Docker network with the proxy is the reliable path (see below).
-- **No proxy is bundled.** The optional OpenCode Go companion proxy lives in its own project at `../go-proxy` with its own Docker Compose. This repo's Compose has no `go-proxy` service, container or network, and the app does not `depends_on` it.
+- **No proxy is bundled.** The optional OpenCode Go companion proxy (`go-proxy`) is a separate, generic project with its own repository, Dockerfile, Docker Compose and tests; it is not included in this repository. This repo's Compose has no `go-proxy` service, container or network, and the app does not `depends_on` it. `docker-compose.go-proxy.yml` is an optional override that attaches the app to a companion-provided Docker network named `go-proxy`.
 
 The app's `/health` endpoint reports app id `intervallwerk`.
 
 ### Configuration
 
-`.env.example` contains app settings only. The optional companion proxy has its own environment variables and `.env`/Compose setup (see [OpenCode Go via the companion go-proxy](#opencode-go-via-the-companion-go-proxy-optional) and the `../go-proxy` README).
+`.env.example` contains app settings only. The optional companion proxy has its own environment variables and `.env`/Compose setup (see [OpenCode Go via the companion go-proxy](#opencode-go-via-the-companion-go-proxy-optional) and the companion project's README).
 
 | Variable | Where | Purpose |
 |---|---|---|
@@ -93,7 +100,7 @@ npm install
 npm run dev                # Next.js dev server on http://localhost:3000, data in .data/
 ```
 
-In local development the OpenCode Go provider defaults to `GO_PROXY_URL` or `http://localhost:8080/v1`; run the companion proxy separately only if you want that provider (`cd ../go-proxy && npm start`). All other providers — OpenCode Console, generic OpenAI-compatible, Ollama — work without the proxy.
+In local development the OpenCode Go provider defaults to `GO_PROXY_URL` or `http://localhost:8080/v1`; start the companion proxy from its own checkout (`npm start`) only if you want that provider. All other providers — OpenCode Console, generic OpenAI-compatible, Ollama — work without the proxy.
 
 ```sh
 npm test            # unit tests (core + integrations)
@@ -102,7 +109,7 @@ npm run build       # production build of apps/web
 npm run start       # serve the production build on http://localhost:3000
 ```
 
-The companion proxy is tested in its own project: `cd ../go-proxy && npm test` (or `npm run check`).
+The companion proxy has its own test suite in its repository (`npm test` / `npm run check`).
 
 Optional demo workspace (no Intervals.icu or AI keys needed — synthetic athlete, 4-week draft plan, readiness snapshot and a heat-wave forecast; **clears local data first**):
 
@@ -115,7 +122,7 @@ The demo workspace marks Intervals.icu as connected with a placeholder key, so d
 
 ## OpenCode Go via the companion go-proxy (optional)
 
-**What it is.** OpenCode Go expects a stable session header and a client that identifies itself honestly. [`go-proxy`](../go-proxy) is a generic, dependency-free Node >= 22 header-injecting reverse proxy for OpenCode Go and OpenAI-compatible upstreams. It lives in a **separate sibling project** at `../go-proxy` (own git repository, README, Dockerfile, `docker-compose.yml` and tests) and is **not part of this repository, not bundled in this repo's Docker Compose, and not required** for any other AI provider.
+**What it is.** OpenCode Go expects a stable session header and a client that identifies itself honestly. `go-proxy` is a generic, dependency-free Node >= 22 header-injecting reverse proxy for OpenCode Go and OpenAI-compatible upstreams. It is maintained as a **separate companion project** in its own repository (own README, Dockerfile, `docker-compose.yml` and tests) and is **not part of this repository, not bundled in this repo's Docker Compose, and not required** for any other AI provider. Run it from your own checkout of that project.
 
 **What it does.**
 
@@ -124,30 +131,33 @@ The demo workspace marks Intervals.icu as connected with a placeholder key, so d
 - Sets `x-opencode-session` from `GO_SESSION_ID` (default `ses_go_proxy_01`) and replaces `User-Agent` with `PROXY_USER_AGENT` (default `go-proxy/1.0`).
 - Exposes `/health`, enforces body-size and timeout limits, and logs no request bodies or headers.
 
-**Start it.** From this repo (or use absolute paths):
+**Start it.** From the companion project's checkout:
 
 ```sh
 # Bare Node: defaults HOST=127.0.0.1, PORT=8080
-cd ../go-proxy && npm start        # or: node server.js
+npm start        # or: node server.js
 
-# Docker Compose: publishes 127.0.0.1:8080:8080
-cd ../go-proxy && docker compose up -d --build
+# Docker Compose: publishes 127.0.0.1:8080:8080; creates the Docker network "go-proxy"
+docker compose up -d --build
 ```
 
 Proxy defaults: `HOST=127.0.0.1` (bare Node), `PORT=8080`, `UPSTREAM=https://opencode.ai/inference/go/openai/v1`, `GO_SESSION_ID=ses_go_proxy_01`, `PROXY_USER_AGENT=go-proxy/1.0`; `MAX_BODY_BYTES` and `UPSTREAM_TIMEOUT_MS` tune the limits.
 
 **How Intervallwerk reaches it.**
 
-- **Docker Compose, any OS (recommended):** start the companion proxy first, then start Intervallwerk with the optional override file included in this repo:
+- **Docker Compose, any OS (recommended):** start the companion proxy first (its Compose file creates a fixed-name Docker network `go-proxy`), then start Intervallwerk with the optional override file included in this repo:
 
   ```sh
-  (cd ../go-proxy && docker compose up -d --build)
+  # 1) In the companion go-proxy checkout:
+  docker compose up -d --build
+
+  # 2) In this repository:
   docker compose -f docker-compose.yml -f docker-compose.go-proxy.yml up -d --build
   ```
 
-  The companion's Compose file creates a fixed-name Docker network `go-proxy`; the override attaches `app` to it as an external network and sets `GO_PROXY_URL=http://go-proxy:8080/v1`. Plain `docker compose up -d --build` (without the override) stays a single-service app deployment with no proxy dependency.
+  The override attaches `app` to the companion's external `go-proxy` network and sets `GO_PROXY_URL=http://go-proxy:8080/v1`. Plain `docker compose up -d --build` (without the override) stays a single-service app deployment with no proxy dependency.
 - **Docker Desktop (Windows/macOS), without the override:** `GO_PROXY_URL` defaults to `http://host.docker.internal:8080/v1`, which reaches the host-loopback port published by the companion's Compose file. In the AI settings, leave the base URL blank to use `GO_PROXY_URL`, or enter a URL to override it.
-- **Local dev:** `GO_PROXY_URL` or `http://localhost:8080/v1` when unset.
+- **Local dev:** `GO_PROXY_URL` or `http://localhost:8080/v1` when unset; start the companion proxy from its checkout.
 - **OpenCode Console through the proxy:** set the proxy's `UPSTREAM=https://opencode.ai/inference/openai/v1` instead of the Go upstream.
 - Keep `GO_SESSION_ID` constant so routing and prompt cache stay warm. It is not an API key.
 
@@ -175,7 +185,7 @@ Configure the provider, key and model in the app's AI settings (onboarding or Se
 
 | Provider | Base URL | Key | Notes |
 |---|---|---|---|
-| **OpenCode Go** (default with the companion proxy) | `http://host.docker.internal:8080/v1` in Docker (the compose `GO_PROXY_URL` default, or your `GO_PROXY_URL` override; blank in the UI uses it); `http://localhost:8080/v1` in local dev | OpenCode Go key | Requires the optional companion go-proxy (`../go-proxy`), which adds `x-opencode-session` and an honest client User-Agent. Suggested default model `deepseek-v4.1-flash`. Keep `GO_SESSION_ID` constant. |
+| **OpenCode Go** (default with the companion proxy) | `http://host.docker.internal:8080/v1` in Docker (the compose `GO_PROXY_URL` default, or your `GO_PROXY_URL` override; blank in the UI uses it); `http://localhost:8080/v1` in local dev | OpenCode Go key | Requires the optional companion `go-proxy` project, which adds `x-opencode-session` and an honest client User-Agent. Suggested default model `deepseek-v4.1-flash`. Keep `GO_SESSION_ID` constant. |
 | **OpenCode Console** (pay-as-you-go) | `https://opencode.ai/inference/openai/v1` | OpenCode Console balance key | Direct connection, no proxy needed, no session header, no Go usage-policy ambiguity. Can also run through the companion proxy by setting its `UPSTREAM`. |
 | **Generic OpenAI-compatible** | Provider's OpenAI-compatible URL (OpenAI, OpenRouter, Groq, a gateway, ...) | Provider key | Choose a model that supports JSON/tool use. |
 | **Ollama (local)** | `http://localhost:11434/v1` for local dev; `http://host.docker.internal:11434/v1` from the Docker app | none | Set `ALLOW_LOCAL_AI=true` in the `app` environment. Compose already maps `host.docker.internal` to the host gateway (`extra_hosts`), so this works on Linux too. Expect slower or less consistent structured output. |
@@ -221,7 +231,7 @@ flowchart LR
   APP -->|"ALLOW_LOCAL_AI=true"| OL["Ollama / local model"]
 ```
 
-The companion go-proxy lives outside this repository at `../go-proxy` and is never started by this repo's Docker Compose. The app's `/health` endpoint reports app id `intervallwerk`.
+The companion go-proxy lives in its own separate project/repository and is never started by this repo's Docker Compose. The app's `/health` endpoint reports app id `intervallwerk`.
 
 Repository layout (root workspace package `intervallwerk`; workspaces `@intervallwerk/core`, `@intervallwerk/integrations`, `@intervallwerk/web`):
 
@@ -238,13 +248,24 @@ PLAN.md                   Product & build plan: architecture, guardrails, roadma
 MARKET_RESEARCH.md        Competitor scan, feature-gap register and follow-up backlog
 ```
 
-Not in this repository: the optional companion proxy, a separate sibling project at [`../go-proxy`](../go-proxy) with its own git repository, README, Dockerfile, Docker Compose file and tests.
+Not in this repository: the optional companion proxy `go-proxy`, a separate project with its own git repository, README, Dockerfile, Docker Compose file and tests.
 
 ## Roadmap and testing
 
+- **Status:** `v0.1.0` is an early MVP / public preview. See [`CHANGELOG.md`](CHANGELOG.md) for what is included and what is still rough.
 - Delivery phases (Phase 0–5), exit criteria and the release checklist live in [`PLAN.md`](PLAN.md) §8–§9; locked decisions and defaults are in §11.
 - Follow-up ideas (v1.1+ candidate features, competitor gaps and prioritization) are collected in [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md).
-- Commands: `npm test`, `npm run typecheck`, `npm run build`, `npm run start`. The companion proxy is checked and tested in its own project (`cd ../go-proxy && npm test` / `npm run check`).
+- Commands: `npm ci`, `npm test`, `npm run typecheck`, `npm run build`, `npm run start`. CI runs typecheck, unit tests, the production build and a Docker image build on every push and pull request.
+- The companion proxy has its own tests in its own project (`npm test` / `npm run check`).
+
+Release checks: `v0.1.0` passed typecheck, 95 unit tests (50 core + 45 integrations), the production build, a standalone fresh-install browser pass and a seeded functional/browser pass on desktop and mobile. Docker Compose and live Intervals.icu/AI credentials were not executed in the maintainer's local environment; CI builds the Docker image.
+
+## Contributing, security & community
+
+- Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a pull request; bugs and feature requests use the issue templates.
+- Questions, ideas and show-and-tell are welcome in [GitHub Discussions](https://github.com/mla157/intervallwerk/discussions).
+- Report security issues privately as described in [`SECURITY.md`](SECURITY.md) — never open a public issue containing API keys, tokens or personal health data.
+- Version history is in [`CHANGELOG.md`](CHANGELOG.md); participation is governed by our [`Code of Conduct`](CODE_OF_CONDUCT.md).
 
 ## License
 

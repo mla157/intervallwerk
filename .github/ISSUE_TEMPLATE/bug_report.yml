@@ -1,0 +1,94 @@
+name: Bug report
+description: Something in Intervallwerk doesn't behave as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. **Never paste API keys, tokens, athlete names, notes or other personal health data.** Redact logs, screenshots and exports first — the seeded demo workspace (`npm run seed:demo`) is ideal for reproductions.
+        Security or credential-handling problems belong in [SECURITY.md](https://github.com/mla157/intervallwerk/blob/main/SECURITY.md), not in a public issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Planner / 16-week window
+        - Readiness & check-in
+        - Weather adjustments
+        - Goals & Intervals.icu sync
+        - Publishing to Intervals.icu
+        - Coach chat / AI providers
+        - History & feedback
+        - UI, accessibility or mobile
+        - Docker / self-hosting
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: ai-provider
+    attributes:
+      label: AI provider (if relevant)
+      options:
+        - Not relevant / deterministic mode
+        - OpenCode Go (companion go-proxy)
+        - OpenCode Console
+        - Generic OpenAI-compatible
+        - Ollama (local)
+        - Other
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: How are you running Intervallwerk?
+      options:
+        - Docker Compose
+        - npm run dev
+        - npm run build && npm run start / standalone server
+        - Seeded demo workspace
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.1.0 or commit SHA
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: e.g. Windows 11, Node 24, Chrome 143
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots (redacted)
+      description: Double-check that no API keys, tokens, names or health data remain.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and Discussions first.
+          required: true
+        - label: I removed API keys, tokens and personal health data from this report.
+          required: true
+        - label: This is not a security vulnerability (those go through SECURITY.md).
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions, ideas & show-and-tell
+    url: https://github.com/mla157/intervallwerk/discussions
+    about: Ask questions, share your self-hosted setup and discuss ideas before opening an issue.
+  - name: Report a security vulnerability privately
+    url: https://github.com/mla157/intervallwerk/security/advisories/new
+    about: Please do not open public issues for security or credential-handling problems.
