@@ -7,7 +7,7 @@
 # Base: shared Node image. NODE_ENV is deliberately NOT "production" here,
 # because the builder needs devDependencies (TypeScript, Next.js build tooling).
 # ---------------------------------------------------------------------------
-FROM node:24-alpine AS base
+FROM node:25-alpine AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
