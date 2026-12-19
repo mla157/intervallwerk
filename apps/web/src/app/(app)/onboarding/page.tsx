@@ -3,7 +3,7 @@ import { connectIntervalsAction, generatePlanAction, saveAiAction, saveGoalActio
 import { AiProviderFields } from '@/components/AiProviderFields';
 import { IconArrow, IconCheck, IconSpark } from '@/components/Icons';
 import { getAiConnection } from '@/lib/ai-service';
-import { all, localDateString } from '@/lib/db';
+import { all, addDays, localDateString } from '@/lib/db';
 import { getIntervalsConnection, getWeatherConfigLocations } from '@/lib/intervals-service';
 import { getSettings, SPORT_OPTIONS, WEEKDAY_NAMES } from '@/lib/settings';
 import { timeAgo } from '@/lib/format';
@@ -136,7 +136,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
                   </div>
                   <div className="field">
                     <label className="label" htmlFor="goal_date">Date</label>
-                    <input className="input" id="goal_date" name="date" type="date" defaultValue={localDateString().slice(0, 4) + '-05-01'} />
+                    <input className="input" id="goal_date" name="date" type="date" defaultValue={addDays(localDateString(), 84)} />
                   </div>
                   <div className="field">
                     <label className="label" htmlFor="goal_priority">Priority</label>

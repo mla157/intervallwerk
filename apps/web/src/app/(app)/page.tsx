@@ -77,7 +77,7 @@ export default async function TodayPage() {
     <>
       <div className="topbar">
         <div>
-          <div className="eyebrow">{fmtLongDate(today)} · {WEEKDAY_NAMES[weekdayMon0(today)]}</div>
+          <div className="eyebrow">{fmtLongDate(today)}</div>
           <h1 className="page-title">{icu?.athlete_name ? `Morning, ${icu.athlete_name.split(' ')[0]}.` : 'Today'}</h1>
           <p className="page-sub">Readiness, weather and today&apos;s plan in one place. Recommendations are proposals — nothing reaches Intervals.icu until you approve it.</p>
         </div>

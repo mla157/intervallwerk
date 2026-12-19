@@ -36,7 +36,7 @@ const tables = [
 ];
 for (const t of tables) {
   run(`DELETE FROM ${t}`);
-  run('INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES (?, 0)', t);
+  run('DELETE FROM sqlite_sequence WHERE name = ?', t);
 }
 run("DELETE FROM app_state WHERE key NOT IN ('admin_password_hash')");
 setState('admin_password_hash', cryptoLib.hashPassword('demo-password-123'));

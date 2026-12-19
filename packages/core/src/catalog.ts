@@ -797,7 +797,11 @@ export function nearestVariant(template: WorkoutTemplate, requested?: number): n
     const pref = template.family === 'strength' ? 45 : template.family === 'cycling' && template.primaryStimulus === 'long' ? 120 : 60;
     return variants.reduce((best, cur) => (Math.abs(cur - pref) < Math.abs(best - pref) ? cur : best), variants[0]);
   }
-  const req = clamp(Math.round(Number(requested)), variants[0], variants[variants.length - 1]);
+  const req = clamp(Math.round(Number(requested)), 15, 300);
+  // Explicit requests below the template's shortest catalog variant are honoured for "Fit my time"
+  // (the builder scales safely); above the longest variant we cap at the longest variant.
+  if (req < variants[0]) return req;
+  if (req > variants[variants.length - 1]) return variants[variants.length - 1];
   return variants.reduce((best, cur) => (Math.abs(cur - req) < Math.abs(best - req) ? cur : best), variants[0]);
 }
 

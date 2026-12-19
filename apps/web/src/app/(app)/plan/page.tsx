@@ -408,7 +408,7 @@ function PlannedCard({ p, proposal, settings }: { p: PlannedWorkoutRow; proposal
   const displayTime = p.start_time ?? startTimeForDate(p.date, settings, weekdayMon0(p.date));
   const canPublish = p.status === 'draft';
   const canUnpublish = p.status === 'published';
-  const canDelete = p.status === 'draft';
+  const canDelete = p.status === 'draft' || p.status === 'skipped';
   return (
     <div className={`workout-card ${p.key_session ? 'key' : ''}${p.status === 'skipped' ? ' rest' : ''}${proposal ? ' amber' : ''}`}>
       <div style={{ minWidth: 0, flex: 1 }}>

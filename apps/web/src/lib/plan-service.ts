@@ -350,7 +350,7 @@ export function toggleLockWorkout(id: number): void {
 export function deletePlannedWorkout(id: number): { ok: boolean; error?: string } {
   const row = get<PlannedWorkoutRow>('SELECT * FROM planned_workouts WHERE id = ?', id);
   if (!row) return { ok: false, error: 'Workout not found' };
-  if (row.status !== 'draft') return { ok: false, error: 'Only drafts can be deleted. Unpublish first.' };
+  if (row.status !== 'draft' && row.status !== 'skipped') return { ok: false, error: 'Only draft or skipped sessions can be deleted. Unpublish first.' };
   run('DELETE FROM weather_adjustments WHERE planned_workout_id = ?', id);
   run('DELETE FROM planned_workouts WHERE id = ?', id);
   audit('workout.deleted', { workoutId: id, date: row.date, title: row.title }, 'planned_workout', id);

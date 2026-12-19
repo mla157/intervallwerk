@@ -77,8 +77,11 @@ function buildContext() {
 }
 
 function findWorkoutForCommand(text: string): { row: PlannedWorkoutRow; rest: string } | null {
-  // Accept "workout 12", "session 12", "#12" or the exact title in upcoming plan.
-  const idMatch = text.match(/(?:workout|session|#)\s*#?(\d+)\b/i) ?? text.match(/^\s*(\d+)\b/);
+  // Accept "workout 12", "session 12", "#12", "move 12 to …" or a leading id.
+  const idMatch =
+    text.match(/(?:workout|session|#)\s*#?(\d+)\b/i) ??
+    text.match(/\b(?:move|reschedule|ease|rest|lock)\s+(?:workout\s+|session\s+)?#?(\d+)\b/i) ??
+    text.match(/^\s*#?(\d+)\b/);
   if (idMatch) {
     const row = get<PlannedWorkoutRow>('SELECT * FROM planned_workouts WHERE id = ?', Number(idMatch[1]));
     if (row) return { row, rest: text.replace(idMatch[0], ' ') };
@@ -185,6 +188,8 @@ function deterministicSummary(context: ReturnType<typeof buildContext>): string 
   } else {
     lines.push('• Today: nothing scheduled in the app plan.');
   }
+  const fixedToday = context.fixed.filter((f) => f.date === context.today);
+  if (fixedToday.length) lines.push(`• Fixed today (locked): ${fixedToday.map((f) => `${f.title} (${f.sport}, ${fmtDuration(f.durationMin)})`).join(' · ')}`);
   const next = context.upcoming.filter((w) => w.date > context.today).slice(0, 4);
   if (next.length) lines.push(`• Next up: ${next.map((w) => `${fmtDate(w.date, { weekday: 'short', day: 'numeric', month: 'short' })} ${w.title} (#${w.id})`).join(' · ')}`);
   if (context.weatherProposals.length) lines.push(`• Weather proposals waiting: ${context.weatherProposals.map((p) => `#${p.workoutId} ${titleCase(p.action ?? 'none')} (${p.status})`).join(', ')}`);

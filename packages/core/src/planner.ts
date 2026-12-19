@@ -226,10 +226,14 @@ export function generatePlan(request: PlanRequest): GeneratedPlan {
       const pb = b.priority === 'A' ? 0 : b.priority === 'B' ? 1 : b.priority === 'C' ? 2 : 3;
       return pa - pb || (a.date! < b.date! ? -1 : 1);
     });
-  const importancing = datedWithin.find((g) => g.priority === 'A' && (g.kind === 'event' || g.kind === 'performance')) ?? datedWithin.find((g) => g.priority === 'A') ?? datedWithin[0];
+  // Only an A-priority goal within the window drives periodization and taper.
+  const controllingGoal = datedWithin.find((g) => g.priority === 'A');
   const futureA = goals.find((g) => g.priority === 'A' && g.date && g.date > endDate);
   if (futureA) alerts.push(`A goal “${futureA.title}” is outside this ${weeksCount}-week window — window rolls forward; taper is added once it enters the 16-week horizon.`);
-  const goalWeekIndex = importancing?.date ? clamp(Math.floor(daysBetween(startDate, importancing.date) / 7), 0, weeksCount - 1) : -1;
+  for (const tuneUp of datedWithin.filter((g) => g.priority === 'B' || g.priority === 'C')) {
+    alerts.push(`${tuneUp.priority} event “${tuneUp.title}” on ${tuneUp.date}: tune-up only — it does not replace the A-goal taper; keep the surrounding days easy.`);
+  }
+  const goalWeekIndex = controllingGoal?.date ? clamp(Math.floor(daysBetween(startDate, controllingGoal.date) / 7), 0, weeksCount - 1) : -1;
 
   /* ---- phase assignment ---- */
   const phases: Phase[] = new Array(weeksCount).fill('build');
@@ -248,8 +252,8 @@ export function generatePlan(request: PlanRequest): GeneratedPlan {
     for (let i = 0; i < peak && idx < weeksCount; i += 1) phases[idx++] = 'peak';
     for (let i = 0; i < taper && idx < weeksCount; i += 1) phases[idx++] = 'taper';
     while (idx < weeksCount) phases[idx++] = 'build';
-  } else if (weeksCount >= 8) {
-    const baseCount = Math.floor(weeksCount * 0.45);
+  } else if (weeksCount >= 4) {
+    const baseCount = weeksCount >= 8 ? Math.floor(weeksCount * 0.45) : Math.max(1, Math.floor(weeksCount / 2));
     for (let i = 0; i < weeksCount; i += 1) phases[i] = i < baseCount ? 'base' : 'build';
   } else {
     for (let i = 0; i < weeksCount; i += 1) phases[i] = 'base';
@@ -303,7 +307,7 @@ export function generatePlan(request: PlanRequest): GeneratedPlan {
       targetCtl: Math.round(targetCtl * 10) / 10,
       isRecoveryWeek: recovery,
       keyStimuli,
-      notes: i === goalWeekIndex && importancing ? `Goal week: ${importancing.title}` : recovery ? 'Recovery week (3:1 loading)' : '',
+      notes: i === goalWeekIndex && controllingGoal ? `Goal week: ${controllingGoal.title}` : recovery ? 'Recovery week (3:1 loading)' : '',
     });
   }
 
