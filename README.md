@@ -16,9 +16,9 @@ A single-athlete, self-hosted AI endurance coach on top of [Intervals.icu](https
 - **Time and indoor/outdoor variants** — every template scales to the time you actually have ("Fit my time" 30/45/60/90 min variants) and renders for trainer/Zwift or outdoor roads.
 - **Post-workout feedback** — planned vs actual comparison, actual weather summary and a 15-second survey (completion, RPE, feel, pain/niggle flag, note) that informs upcoming sessions and progression.
 - **Coach chat** — context-aware chat that can only propose changes; proposals appear as before/after diff cards and need your approval and manual publish.
-- **Audit log & explainability** — every plan, adaptation, override, approval and model call is recorded: what changed, why, and on which data and rules it was based.
-- **Bring your own AI — or none** — OpenCode Go via the internal `go-proxy` sidecar, OpenCode Console (pay-as-you-go), any OpenAI-compatible API, or local Ollama. Without an AI provider, planning, readiness, weather rules, manual publishing and the audit log still work.
-- **Single-admin self-hosting** — encrypted secret storage, local SQLite, data export and delete/disconnect controls, Docker Compose, MIT license, no telemetry.
+- **Audit log & explainability** — every plan, adaptation, override, approval and calendar write is recorded: what changed, why, and on which data and rules it was based; AI token usage is tracked in Settings.
+- **Bring your own AI — or none** — OpenCode Go via the internal `go-proxy` sidecar, OpenCode Console (pay-as-you-go), any OpenAI-compatible API, or local Ollama. Without an AI provider, planning, readiness, weather rules, manual publishing, chat summaries and command-based proposals still work.
+- **Single-admin self-hosting** — encrypted secret storage, local SQLite, data export and connection secrets never leave the server, Docker Compose, MIT license, no telemetry.
 
 ## Quick start (Docker Compose)
 
@@ -83,6 +83,15 @@ npm run start       # serve the production build on http://localhost:3000
 node --check go-proxy/server.js
 ```
 
+Optional demo workspace (no Intervals.icu or AI keys needed — synthetic athlete, 4-week draft plan, readiness snapshot and a heat-wave forecast; **clears local data first**):
+
+```sh
+npm run seed:demo   # writes apps/web/.data (or DATA_DIR) and prints the demo login password
+npm run dev         # sign in with password demo-password-123
+```
+
+The demo workspace marks Intervals.icu as connected with a placeholder key, so draft generation, readiness, weather proposals, feedback and chat proposals work locally; syncing or publishing to Intervals.icu requires a real key in Settings.
+
 ## Intervals.icu setup
 
 1. Sign in to Intervals.icu and open **Settings → Developer Settings** to copy your personal API key (create one if needed).
@@ -126,7 +135,7 @@ Configure the provider, key and model in the app's AI settings (onboarding or Se
   ```
 
   Keep `APP_SECRET` somewhere safe and separate from backups. If you set `APP_SECRET` yourself, a restored database needs the same value to decrypt saved API keys; if you left it empty, the generated secret lives inside the data directory and is included in a volume backup.
-- **Export and delete.** The app provides local data export and disconnect/delete-data controls (see Settings). Revoke the Intervals.icu key in Intervals.icu as well when disconnecting for good.
+- **Export and disconnect.** The app provides a full local JSON export (without secrets) and a one-click Intervals.icu disconnect in Settings. To erase everything, stop the app and remove the data directory or Docker volume (`docker compose down -v`). Revoke the Intervals.icu key in Intervals.icu as well when disconnecting for good.
 - **Do not expose the app directly to the public internet.** Run it on your LAN/VPN, or put it behind an HTTPS reverse proxy that provides authentication. You are the operator of your self-hosted instance and control its data; there is no hosted service.
 - **Not medical advice.** Readiness, illness and weather guidance are heuristics, not diagnosis or treatment. AI can make mistakes — review every plan, adjustment and message before publishing. Every Intervals.icu write requires explicit manual approval, and there is no auto-publish mode. Consult a qualified professional when appropriate.
 

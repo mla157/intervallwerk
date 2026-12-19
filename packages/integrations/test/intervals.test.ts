@@ -282,8 +282,133 @@ describe('IntervalsClient', () => {
     expect(event).toEqual({ id: 101, name: 'VO2max 5x4', workout_doc: { steps: [] } });
     expect(lastCall(eventFetch).url).toBe('https://intervals.icu/api/v1/athlete/0/events/101');
 
-    await makeClient(mockFetch(async () => jsonResponse({ id: 1 }))).getEvent('a/b');
-    expect(fetchMockUrlOf(mockFetch)).toBeUndefined(); // placeholder replaced below
+    const specialEventFetch = mockFetch(async () => jsonResponse({ id: 1 }));
+    await makeClient(specialEventFetch).getEvent('a/b c');
+    expect(lastCall(specialEventFetch).url).toBe('https://intervals.icu/api/v1/athlete/0/events/a%2Fb%20c');
+
+    const refs = [{ id: 101 }, { external_id: 'ai-coach:demo-2026-12-22' }];
+    const deleteFetch = mockFetch(async () => jsonResponse({ eventsDeleted: 2 }));
+    const deleteResult = await makeClient(deleteFetch).deleteEvents(refs);
+    expect(deleteResult).toEqual({ eventsDeleted: 2 });
+    const deleteCall = lastCall(deleteFetch);
+    expect(deleteCall.url).toBe('https://intervals.icu/api/v1/athlete/0/events/bulk-delete');
+    expect(deleteCall.method).toBe('PUT');
+    expect(deleteCall.headers.get('content-type')).toBe('application/json');
+    expect(deleteCall.body).toEqual(refs);
+
+    // An empty 204 response is tolerated for deleteEvents (returns null).
+    const emptyDeleteFetch = mockFetch(async () => new Response(null, { status: 204 }));
+    expect(await makeClient(emptyDeleteFetch).deleteEvents([{ id: 1 }])).toBeNull();
+  });
+
+  it('handles weather endpoints: config, normalized forecast, offline raw normalization and activity weather summary', async () => {
+    const config = {
+      forecasts: [{ id: 1, provider: 'OPEN_WEATHER', location: 'Berlin', label: 'Home', lat: 52.52, lon: 13.4, enabled: true }],
+    };
+    const configFetch = mockFetch(async () => jsonResponse(config));
+    expect(await makeClient(configFetch).getWeatherConfig()).toEqual(config);
+    expect(lastCall(configFetch).url).toBe('https://intervals.icu/api/v1/athlete/0/weather-config');
+
+    const rawForecast = {
+      forecasts: [
+        {
+          id: 1,
+          provider: 'OPEN_WEATHER',
+          location: 'Berlin',
+          label: 'Home',
+          lat: 52.52,
+          lon: 13.4,
+          enabled: true,
+          daily: [
+            {
+              id: '2026-12-19',
+              temp: { day: 5, min: 1, max: 7 },
+              feels_like: { day: 3 },
+              humidity: 80,
+              wind_speed: 5,
+              wind_gust: 8,
+              rain: 1.2,
+              weather: [{ id: 500, main: 'Rain', description: 'light rain' }],
+            },
+          ],
+          three_hourly: [
+            {
+              dt: Date.UTC(2026, 11, 19, 12, 0, 0) / 1000,
+              main: { temp: 4, feels_like: 2, humidity: 78 },
+              wind: { speed: 4, gust: 10 },
+              rain: { '3h': 2.4 },
+              pop: 0.6,
+              weather: [{ id: 800, main: 'Clear', description: 'clear sky' }],
+            },
+          ],
+        },
+      ],
+    };
+    const forecastFetch = mockFetch(async () => jsonResponse(rawForecast));
+    const forecast = await makeClient(forecastFetch).getWeatherForecast();
+    expect(lastCall(forecastFetch).url).toBe('https://intervals.icu/api/v1/athlete/0/weather-forecast');
+    expect(forecast.raw).toEqual(rawForecast);
+    expect(forecast.warnings).toEqual([]);
+    expect(forecast.locations).toHaveLength(1);
+    expect(forecast.locations[0]).toMatchObject({ id: 1, label: 'Home', location: 'Berlin', enabled: true });
+    expect(forecast.locations[0].slots).toHaveLength(2);
+    expect(forecast.locations[0].slots[0]).toMatchObject({
+      date: '2026-12-19',
+      precision: 'daily',
+      tempC: 5,
+      feelsLikeC: 3,
+      windKmh: 18,
+      gustKmh: 28.8,
+      rainMm: 1.2,
+      storm: false,
+      snow: false,
+      condition: 'light rain',
+    });
+    expect(forecast.locations[0].slots[1]).toMatchObject({
+      date: '2026-12-19',
+      time: '12:00',
+      precision: 'hourly',
+      tempC: 4,
+      windKmh: 14.4,
+      gustKmh: 36,
+      rainMm: 2.4,
+      precipProbabilityPct: 60,
+    });
+
+    // Passing a raw payload normalizes it without making an HTTP request.
+    const offlineFetch = mockFetch(async () => {
+      throw new Error('fetch should not be called for offline normalization');
+    });
+    const offline = await makeClient(offlineFetch).getWeatherForecast(rawForecast);
+    expect(offlineFetch).not.toHaveBeenCalled();
+    expect(offline.raw).toBe(rawForecast);
+    expect(offline.locations).toHaveLength(1);
+    expect(offline.locations[0].slots).toHaveLength(2);
+
+    // Non-JSON forecast bodies still fail the request (the response contract is JSON).
+    const htmlFetch = mockFetch(async () => textResponse('<html>maintenance</html>'));
+    const htmlError = await captureError(makeClient(htmlFetch).getWeatherForecast());
+    expect(htmlError.status).toBe(200);
+    expect(htmlError.message).toMatch(/non-JSON/);
+
+    const summary = {
+      average_temp: 12.5,
+      average_feels_like: 11.2,
+      average_wind_speed: 5.4,
+      average_wind_gust: 9.1,
+      max_rain: 0.8,
+      headwind_percent: 22,
+      tailwind_percent: 31,
+      description: 'Cool with a headwind on the way out.',
+      future_field: true,
+    };
+    const summaryFetch = mockFetch(async () => jsonResponse(summary));
+    expect(await makeClient(summaryFetch).getActivityWeatherSummary('i123456')).toEqual(summary);
+    expect(lastCall(summaryFetch).url).toBe('https://intervals.icu/api/v1/activity/i123456/weather-summary');
+
+    const encodedSummaryFetch = mockFetch(async () => jsonResponse({}));
+    await makeClient(encodedSummaryFetch).getActivityWeatherSummary('act/1 2');
+    expect(lastCall(encodedSummaryFetch).url).toBe('https://intervals.icu/api/v1/activity/act%2F1%202/weather-summary');
   });
 });
 

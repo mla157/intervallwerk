@@ -513,6 +513,15 @@ export class IntervalsClient {
     return payload as IcuEvent;
   }
 
+  /** Update a single event owned by this app (PUT /athlete/{id}/events/{eventId}). */
+  async updateEvent(eventId: number | string, event: Partial<IcuEventPayload>): Promise<IcuEvent> {
+    const payload = await this.requestJson('PUT', `${this.athletePath}/events/${encodeURIComponent(String(eventId))}`, {
+      body: event,
+      expect: 'object',
+    });
+    return payload as IcuEvent;
+  }
+
   async deleteEvents(refs: Array<{ id?: number; external_id?: string }>): Promise<unknown> {
     return this.requestJson('PUT', `${this.athletePath}/events/bulk-delete`, {
       body: refs,
