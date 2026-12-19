@@ -64,8 +64,13 @@ export function computeAndStoreReadiness(date = localDateString()): ReadinessRes
   const override = existing?.override && ['green', 'amber', 'red'].includes(existing.override) ? (existing.override as 'green' | 'amber' | 'red') : undefined;
   const history = getWellnessHistory(date);
   const checkinRow = getCheckinRow(date);
-  const checkin = toCoreCheckin(checkinRow);
-  // Health flags from recent feedback: a pain flag on a recent session should surface in readiness flags.
+  let checkin = toCoreCheckin(checkinRow);
+  // Honest feedback loop: a pain flag in the last 48 h overrides readiness to rest until the athlete resolves it.
+  const cutoff = new Date(Date.now() - 48 * 3_600_000).toISOString();
+  const recentPain = get<{ pain: number; created_at: string }>('SELECT pain, created_at FROM post_workout_feedback WHERE pain = 1 AND created_at >= ? ORDER BY id DESC LIMIT 1', cutoff);
+  if (recentPain && !checkin?.pain) {
+    checkin = { ...(checkin ?? {}), pain: true, painArea: checkin?.painArea ?? 'flagged in post-workout feedback' };
+  }
   const result = computeReadiness({ date, history, checkin, override });
   run(
     `INSERT INTO readiness_daily (date, score, status, confidence, action_ceiling, drivers_json, components_json, flags_json, summary, override, updated_at)

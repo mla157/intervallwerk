@@ -348,6 +348,8 @@ export async function saveFeedbackAction(fd: FormData): Promise<void> {
     activity_id, planned_workout_id, completion, rpe, feel, pain, pain_area, note, nowIso(),
   );
   audit('feedback.saved', { activityId: activity_id, plannedWorkoutId: planned_workout_id, completion, rpe, feel, pain });
+  // Pain feedback should surface immediately in today's readiness/adaptation ceiling.
+  computeAndStoreReadiness(localDateString());
   refreshAll();
 }
 
@@ -355,6 +357,7 @@ export async function clearFeedbackAction(fd: FormData): Promise<void> {
   const id = num(fd, 'id');
   if (!id) return;
   run('DELETE FROM post_workout_feedback WHERE id = ?', id);
+  computeAndStoreReadiness(localDateString());
   refreshAll();
 }
 

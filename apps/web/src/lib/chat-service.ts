@@ -49,6 +49,13 @@ function buildContext() {
   const fixed = getFixedOccurrences(today, addDays(today, 13));
   const goals = all<{ title: string; kind: string; date: string | null; priority: string | null; sport: string | null; metric: string | null; target: number | null }>('SELECT title, kind, date, priority, sport, metric, target FROM goals ORDER BY (date IS NULL), date');
   const proposals = getActiveWeatherProposals();
+  const recentFeedback = all<{ date: string | null; title: string | null; completion: string; rpe: number | null; feel: string | null; pain: number; note: string | null }>(
+    `SELECT COALESCE(p.date, a.date) AS date, COALESCE(p.title, a.name) AS title, f.completion, f.rpe, f.feel, f.pain, f.note
+     FROM post_workout_feedback f
+     LEFT JOIN activities a ON a.id = f.activity_id
+     LEFT JOIN planned_workouts p ON p.id = f.planned_workout_id
+     ORDER BY f.id DESC LIMIT 5`,
+  );
   const metrics = getLatestMetrics();
   const weatherMap = new Map(proposals.map((p) => [p.workout.id, p.evaluation ? { level: p.evaluation.level, action: p.evaluation.action, headline: p.evaluation.headline, reason: p.evaluation.reason } : null]));
   return {
@@ -56,6 +63,7 @@ function buildContext() {
     settings,
     readiness,
     metrics,
+    recentFeedback,
     upcoming: upcoming.map((w) => ({
       id: w.id,
       date: w.date,
@@ -239,6 +247,7 @@ export async function handleChatMessage(rawText: string): Promise<void> {
       upcoming: context.upcoming,
       fixedSessions: context.fixed,
       goals: context.goals,
+      recentFeedback: context.recentFeedback,
       weatherProposals: context.weatherProposals,
       primarySport: context.settings.primarySport,
       maxHardDays: context.settings.maxHardDays,
