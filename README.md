@@ -13,7 +13,7 @@ A deterministic training engine owns load math, recovery scoring and safety limi
 
 **Status: early MVP / public preview (`v0.1.0`).** The coaching loop works against the seeded demo workspace and the test suite; syncing, publishing and live AI calls still need broader real-world testing. Nothing here is medical advice.
 
-[Features](#features) · [Quick start](#quick-start) · [Screenshots & design](#design--brand) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Website](https://intervallwerk.de) · [Features](#features) · [Quick start](#quick-start) · [Screenshots & design](#design--brand) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ![Intervallwerk Today view — readiness cockpit, weather and today's plan](docs/screenshots/today.png)
 
@@ -163,6 +163,7 @@ packages/integrations/    Intervals.icu client, weather parsing and AI provider 
 Dockerfile                Multi-stage Next.js standalone image
 docker-compose.yml        Single app service with the intervallwerk-data volume
 .env.example              Compose environment template (app settings, no secrets)
+site/                     Static landing page for intervallwerk.de (deployed to GitHub Pages)
 docs/                     Brand assets, screenshots and release notes
 PLAN.md                   Product & build plan: architecture, guardrails, roadmap, decisions
 MARKET_RESEARCH.md        Competitor scan, feature-gap register and follow-up backlog

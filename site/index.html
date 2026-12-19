@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intervallwerk — Dein Training. In Gang gebracht.</title>
+  <meta name="description" content="Intervallwerk ist ein kostenloser, selbstgehosteter, erholungsbewusster KI-Ausdauercoach für Intervals.icu: 16-Wochen-Pläne, wetterangepasste Einheiten und manuelle Freigabe vor jeder Kalender-Änderung.">
+  <meta name="author" content="Intervallwerk contributors">
+  <meta name="theme-color" content="#131411">
+  <link rel="canonical" href="https://intervallwerk.de/">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Intervallwerk">
+  <meta property="og:url" content="https://intervallwerk.de/">
+  <meta property="og:title" content="Intervallwerk — Dein Training. In Gang gebracht.">
+  <meta property="og:description" content="Kostenloser, selbstgehosteter, erholungsbewusster KI-Ausdauercoach für Intervals.icu. Pläne bis 16 Wochen, Wetter-Anpassungen und manuelle Freigabe vor jeder Kalender-Änderung.">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:image" content="https://intervallwerk.de/assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Intervallwerk — Your intervals, in gear.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<a class="skip" href="#main" data-en="Skip to content">Zum Inhalt springen</a>
+
+<!-- Icon sprite -->
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <symbol id="i-mark" viewBox="0 0 48 48">
+      <g fill="none" stroke="currentColor" stroke-width="4.7" stroke-linecap="round">
+        <path d="M11.8 13.2 L16.2 32.2"/>
+        <path d="M20 30.4 L23.3 21.6"/>
+        <path d="M24.7 21.6 L28 30.4"/>
+        <path d="M31.8 32.2 L36.2 10.8"/>
+      </g>
+    </symbol>
+    <symbol id="i-github" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 17 17 7M8 7h9v9"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/>
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="16" rx="3"/>
+      <path d="M8 3v4M16 3v4M3 10h18M8 14h2M14 14h2M8 17.5h2M14 17.5h2"/>
+    </symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12h4l2.5-7 4 14 2.5-7H21"/>
+    </symbol>
+    <symbol id="i-weather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17.5 18H7a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z"/>
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/>
+      <circle cx="12" cy="12" r="4.5"/>
+      <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-bike" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="18.5" cy="17.5" r="3.5"/>
+      <circle cx="5.5" cy="17.5" r="3.5"/>
+      <circle cx="15" cy="5" r="1"/>
+      <path d="M12 17.5V14l-3-3 4-3 2 3h2"/>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>
+      <path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="site-header" id="top">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="Intervallwerk">
+      <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-mark"/></svg></span>
+      <span class="brand-text">
+        <span class="brand-name">Intervall<span class="brand-w">werk</span></span>
+        <span class="brand-sub">Self-hosted · MIT</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Hauptnavigation" data-en-aria="Main navigation">
+      <a href="#features" data-en="Features">Funktionen</a>
+      <a href="#how" data-en="How it works">Ablauf</a>
+      <a href="#screenshots" data-en="Screenshots">Screenshots</a>
+      <a href="#faq" data-en="FAQ">FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <div class="lang" role="group" aria-label="Sprache" data-en-aria="Language">
+        <button type="button" class="lang-btn" data-lang="de" aria-pressed="true">DE</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="btn btn-sm btn-ghost-dark header-gh" href="https://github.com/mla157/intervallwerk" target="_blank" rel="noopener" aria-label="Intervallwerk auf GitHub" data-en-aria="Intervallwerk on GitHub">
+        <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <span class="pill"><span class="pill-dot" aria-hidden="true"></span><span data-en="Free &amp; open source · v0.1.0 Early Preview">Kostenlos &amp; Open Source · v0.1.0 Early Preview</span></span>
+        <p class="eyebrow" data-en="Self-hosted AI endurance coach for Intervals.icu">Selbstgehosteter KI-Ausdauercoach für Intervals.icu</p>
+        <h1 class="hero-title">
+          <span data-en="Your intervals,">Dein Training.</span>
+          <span class="accent" data-en="in gear.">In Gang gebracht.</span>
+        </h1>
+        <p class="hero-lede" data-en="Intervallwerk is your own training workshop for Intervals.icu: recovery-aware plans up to 16 weeks ahead, weather-smart adjustments and an audit trail for every decision. Nothing reaches your calendar without your approval.">Intervallwerk ist deine eigene Trainingswerkstatt für Intervals.icu: erholungsbewusste Pläne bis zu 16 Wochen im Voraus, wetterfeste Anpassungen und ein Audit-Log, das jede Entscheidung nachvollziehbar macht. Nichts landet in deinem Kalender, ohne dass du es freigibst.</p>
+        <div class="hero-cta">
+          <a class="btn btn-lg btn-primary" href="https://github.com/mla157/intervallwerk" target="_blank" rel="noopener">
+            <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span data-en="View on GitHub">Auf GitHub ansehen</span>
+          </a>
+          <a class="btn btn-lg btn-outline-light" href="#features">
+            <span data-en="Explore features">Funktionen entdecken</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+        </div>
+        <ul class="hero-meta">
+          <li data-en="MIT license">MIT-Lizenz</li>
+          <li data-en="Free">Kostenlos</li>
+          <li data-en="Self-hosted">Selbstgehostet</li>
+          <li data-en="Zero telemetry">Keine Telemetrie</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="wrap hero-shot-wrap">
+      <figure class="browser hero-browser reveal">
+        <div class="browser-bar">
+          <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="browser-url">intervallwerk <span class="browser-sep">/</span> Today</span>
+          <span class="browser-chip" data-en="Demo workspace">Demo-Arbeitsbereich</span>
+        </div>
+        <img src="assets/today.webp" width="1440" height="900" alt="Intervallwerk Today-Ansicht: Readiness-Cockpit, Wetter und Tagesplan" data-en-alt="Intervallwerk Today view: readiness cockpit, weather and today's plan" fetchpriority="high" decoding="async">
+      </figure>
+    </div>
+  </section>
+
+  <!-- Principles -->
+  <section class="principles" id="idea">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <p class="eyebrow" data-en="Workshop principles">Werkstatt-Prinzipien</p>
+        <h2 class="section-title" data-en="Three rules everything follows.">Drei Regeln, denen alles folgt.</h2>
+      </div>
+      <div class="principles-grid">
+        <article class="principle reveal">
+          <div class="principle-top">
+            <span class="principle-num">01</span>
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
+          </div>
+          <h3 data-en="Manual approval. Always.">Manuelle Freigabe. Immer.</h3>
+          <p data-en="No auto-publish, in any version. Every workout, weather adjustment and chat proposal waits for your click before it is written to Intervals.icu.">Kein Auto-Publish, in keiner Version. Jede Einheit, jede Wetter-Anpassung und jeder Chat-Vorschlag wartet auf deinen Klick, bevor er in Intervals.icu geschrieben wird.</p>
+        </article>
+        <article class="principle reveal">
+          <div class="principle-top">
+            <span class="principle-num">02</span>
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg></span>
+          </div>
+          <h3 data-en="Math before model.">Mathematik vor Modell.</h3>
+          <p data-en="The deterministic engine owns load, recovery, periodization and safety limits. The AI explains, advises and prepares proposals — it never calculates training load or bypasses guardrails.">Die deterministische Engine rechnet Belastung, Erholung, Periodisierung und Sicherheitsgrenzen. Die KI erklärt, berät und stellt Vorschläge — sie rechnet keine Trainingslast und umgeht keine Guardrails.</p>
+        </article>
+        <article class="principle reveal">
+          <div class="principle-top">
+            <span class="principle-num">03</span>
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></span>
+          </div>
+          <h3 data-en="Your server. Your data.">Dein Server. Deine Daten.</h3>
+          <p data-en="One athlete per install, local SQLite, encrypted keys, no tracking. Open source under the MIT license — you decide where your training and health data lives.">Ein Athlet pro Installation, lokales SQLite, verschlüsselte Schlüssel, kein Tracking. Open Source unter der MIT-Lizenz — du bestimmst, wo deine Trainings- und Gesundheitsdaten bleiben.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features" id="features">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <p class="eyebrow" data-en="Features">Funktionen</p>
+        <h2 class="section-title" data-en="Everything your training week needs.">Alles für deinen Trainingsalltag.</h2>
+        <p class="section-lede" data-en="From the first sync to post-workout feedback — a closed loop that adapts with you instead of just spitting out templates.">Vom ersten Sync bis zum Feedback nach der Einheit — ein geschlossener Kreislauf, der mitdenkt, statt nur Vorlagen auszuspucken.</p>
+      </div>
+      <div class="features-grid">
+        <article class="feature-card reveal">
+          <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+          <h3 data-en="16-week planner">16-Wochen-Planer</h3>
+          <p data-en="Pick any horizon from 1 to 16 weeks in detail. The plan periodizes around A/B/C goals, schedules recovery weeks and taper, and rolls forward week by week as a draft until you approve.">Wähle 1 bis 16 Wochen im Detail. Der Plan periodisiert um A/B/C-Ziele, plant Erholungswochen und Taper ein und rollt Woche für Woche weiter — als Entwurf, bis du zustimmst.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg></span>
+          <h3 data-en="Readiness cockpit">Readiness-Cockpit</h3>
+          <p data-en="An explainable score from HRV, resting HR, sleep, load and a quick check-in. See which drivers move it and get proposals to keep, ease, swap or rest.">Ein erklärbarer Score aus HRV, Ruhepuls, Schlaf, Belastung und Kurz-Check-in. Du siehst, welche Faktoren wirken, und bekommst Vorschläge: weitermachen, reduzieren, tauschen oder pausieren.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-weather"/></svg></span>
+          <h3>WeatherAdjustments</h3>
+          <p data-en="Heat, cold, wind, rain, ice and storms are evaluated per sport. Adjustments are always proposals — fixed sessions only receive an advisory.">Hitze, Kälte, Wind, Regen, Eis und Sturm werden sportartspezifisch bewertet. Anpassungen sind immer Vorschläge — fixe Termine erhalten nur einen Hinweis.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></span>
+          <h3 data-en="Two-way goals">Zwei-Wege-Ziele</h3>
+          <p data-en="Event goals are read from your Intervals.icu calendar (RACE_A/B/C). New race goals you add are written back, editable and removable from the app; performance goals stay local.">Event-Ziele liest Intervallwerk aus deinem Intervals.icu-Kalender (RACE_A/B/C). Neue Rennziele schreibst du direkt aus der App zurück, bearbeitest oder entfernst sie dort; Leistungsziele bleiben lokal.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-bike"/></svg></span>
+          <h3 data-en="All sports, cycling first">Alle Sportarten, Rad im Fokus</h3>
+          <p data-en="Cycling with the deepest template catalog, plus running, swimming, rowing, strength and generic endurance — and any other Intervals.icu sport type.">Radsport mit dem tiefsten Vorlagenkatalog, dazu Laufen, Schwimmen, Rudern, Kraft und generische Ausdauer — plus jede weitere Intervals.icu-Sportart.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>
+          <h3 data-en="Bring your own AI — or none">Eigene KI — oder keine</h3>
+          <p data-en="OpenCode Console, OpenAI-compatible providers, local Ollama or OpenCode Go. With no AI configured, the deterministic engine keeps working: planning, rules, publishing and chat summaries.">OpenCode Console, OpenAI-kompatible Anbieter, lokales Ollama oder OpenCode Go. Ohne KI-Anbieter arbeitet die deterministische Engine weiter: Planung, Regeln, Veröffentlichung und Chat-Zusammenfassungen.</p>
+        </article>
+      </div>
+      <div class="feature-pills-wrap reveal">
+        <span class="pills-label" data-en="Also included">Außerdem dabei</span>
+        <ul class="feature-pills">
+          <li data-en="Fixed sessions">Fixe Termine</li>
+          <li>Fit my time</li>
+          <li data-en="Indoor &amp; outdoor">Indoor &amp; Outdoor</li>
+          <li data-en="Post-workout feedback">Feedback nach der Einheit</li>
+          <li data-en="Coach chat with proposals">Coach-Chat mit Vorschlägen</li>
+          <li data-en="Weekly roll-forward">Wochen-Rollforward</li>
+          <li>Audit-Log</li>
+          <li data-en="JSON export">JSON-Export</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="how" id="how">
+    <div class="how-bg" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="section-head center light reveal">
+        <p class="eyebrow" data-en="The coaching loop">Der Coaching-Loop</p>
+        <h2 class="section-title" data-en="Four steps, one closed loop.">Vier Schritte, ein geschlossener Kreis.</h2>
+        <p class="section-lede" data-en="Intervallwerk connects your real training data with a plan that adapts — and keeps you in control at every step.">Intervallwerk verbindet deine echten Trainingsdaten mit einem Plan, der sich anpasst — und lässt dich bei jedem Schritt die Kontrolle.</p>
+      </div>
+      <ol class="steps">
+        <li class="step reveal">
+          <span class="step-num">01</span>
+          <h3 data-en="Sync">Synchronisieren</h3>
+          <p data-en="Activities, wellness, zones, calendar and forecast come from Intervals.icu and stay locally on your server.">Aktivitäten, Wellness, Zonen, Kalender und Wetterprognose kommen aus Intervals.icu und landen lokal auf deinem Server.</p>
+        </li>
+        <li class="step reveal">
+          <span class="step-num">02</span>
+          <h3 data-en="Read readiness">Bereitschaft lesen</h3>
+          <p data-en="The engine scores your day and shows the drivers behind it. A 15-second check-in complements wearable data.">Die Engine bewertet deine Tagesform und zeigt die treibenden Faktoren. Ein 15-Sekunden-Check-in ergänzt die Wearable-Daten.</p>
+        </li>
+        <li class="step reveal">
+          <span class="step-num">03</span>
+          <h3 data-en="Plan &amp; approve">Planen &amp; freigeben</h3>
+          <p data-en="Drafts for 1–16 weeks are generated locally. Weather and readiness adjustments are explained as proposals — you decide.">Entwürfe für 1–16 Wochen entstehen lokal. Wetter- und Readiness-Anpassungen werden als Vorschläge erklärt — du entscheidest.</p>
+        </li>
+        <li class="step reveal">
+          <span class="step-num">04</span>
+          <h3 data-en="Publish &amp; learn">Publizieren &amp; lernen</h3>
+          <p data-en="Only approved sessions reach Intervals.icu. After training, comparison and feedback show what worked.">Nur freigegebene Einheiten gehen an Intervals.icu. Nach dem Training zeigen Vergleich und Feedback, was gewirkt hat.</p>
+        </li>
+      </ol>
+      <div class="how-callout reveal">
+        <span class="callout-icon" aria-hidden="true"><svg class="icon"><use href="#i-lock"/></svg></span>
+        <p data-en="Nothing reaches Intervals.icu without your explicit approval. No auto-publish — in any version.">Nichts erreicht Intervals.icu ohne deine ausdrückliche Freigabe. Kein Auto-Publish — in keiner Version.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screenshots -->
+  <section class="shots" id="screenshots">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <p class="eyebrow" data-en="Screenshots">Einblicke</p>
+        <h2 class="section-title" data-en="A look inside the workshop.">Ein Blick in die Werkstatt.</h2>
+        <p class="section-lede" data-en="Captured from the seeded demo workspace — synthetic training data, no real credentials.">Aufnahmen aus dem Demo-Arbeitsbereich — mit synthetischen Trainingsdaten, ohne echte Zugangsdaten.</p>
+      </div>
+      <div class="shots-grid">
+        <figure class="shot shot-wide reveal">
+          <div class="browser">
+            <div class="browser-bar">
+              <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="browser-url">intervallwerk <span class="browser-sep">/</span> Plan</span>
+              <span class="browser-chip" data-en="16 weeks">16 Wochen</span>
+            </div>
+            <img src="assets/plan.webp" width="1440" height="900" alt="Plan-Ansicht mit Makrozyklus, Wochenkalender und Wetterausblick" data-en-alt="Plan view with macro cycle, weekly calendar and weather outlook" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="shot-caption">
+            <span class="shot-name" data-en="Plan">Plan</span>
+            <span data-en="Macro cycle, weekly calendar and weather outlook at a glance. Drafts wait for your approval.">Makrozyklus, Wochenkalender und Wetterausblick auf einen Blick. Entwürfe warten auf deine Freigabe.</span>
+          </figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="browser">
+            <div class="browser-bar">
+              <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="browser-url">intervallwerk <span class="browser-sep">/</span> <span data-en="Goals">Ziele</span></span>
+            </div>
+            <img src="assets/goals.webp" width="1440" height="900" alt="Ziele-Seite mit Event-Zielen aus dem Intervals.icu-Kalender und lokalen Leistungszielen" data-en-alt="Goals page with event goals from the Intervals.icu calendar and local performance goals" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="shot-caption">
+            <span class="shot-name" data-en="Goals">Ziele</span>
+            <span data-en="Event goals from the Intervals.icu calendar, local performance goals and weekly availability.">Event-Ziele aus dem Intervals.icu-Kalender, lokale Leistungsziele und wöchentliche Verfügbarkeiten.</span>
+          </figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="browser">
+            <div class="browser-bar">
+              <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="browser-url">intervallwerk <span class="browser-sep">/</span> <span data-en="Sign in">Anmelden</span></span>
+            </div>
+            <img src="assets/login.webp" width="1440" height="900" alt="Anmeldeseite im Werkstatt-Design mit Graphit, Papier und Signalorange" data-en-alt="Sign-in page in the Werkstatt design with graphite, paper and signal orange" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="shot-caption">
+            <span class="shot-name" data-en="Sign in">Anmeldung</span>
+            <span data-en="Werkstatt design: graphite instrument panels, warm paper and signal orange — with an animated interval profile.">Werkstatt-Design: Graphit-Panels, warmes Papier und Signalorange — mit animiertem Intervallprofil.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ + open source -->
+  <section class="faq-section" id="faq">
+    <div class="wrap faq-layout">
+      <div class="faq-intro reveal">
+        <p class="eyebrow" data-en="Open source">Open Source</p>
+        <h2 class="section-title" data-en="Openly built, honestly early.">Offen gebaut, ehrlich früh.</h2>
+        <p class="faq-lede" data-en="Intervallwerk is MIT licensed and lives on GitHub. The current release is an early preview: the core loop is covered by tests and demo checks, while real-world syncs and live AI calls now need to prove themselves in daily use. Feedback, bug reports and contributions are welcome.">Intervallwerk steht unter der MIT-Lizenz und lebt auf GitHub. Der aktuelle Stand ist eine frühe Vorschau: Die Kernschleife ist durch Tests und Demo-Checks abgesichert, echte Intervals.icu-Syncs und Live-KI-Aufrufe sollen sich nun im Alltag beweisen. Feedback, Fehlerberichte und Beiträge sind willkommen.</p>
+        <div class="stats">
+          <div class="stat"><span class="stat-num">MIT</span><span class="stat-label" data-en="License">Lizenz</span></div>
+          <div class="stat"><span class="stat-num">v0.1.0</span><span class="stat-label" data-en="Early preview">Early Preview</span></div>
+          <div class="stat"><span class="stat-num">95</span><span class="stat-label" data-en="Unit tests">Unit-Tests</span></div>
+          <div class="stat"><span class="stat-num">0</span><span class="stat-label" data-en="Telemetry">Telemetrie</span></div>
+        </div>
+        <div class="faq-cta">
+          <a class="btn btn-primary" href="https://github.com/mla157/intervallwerk" target="_blank" rel="noopener">
+            <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span data-en="View on GitHub">Auf GitHub ansehen</span>
+          </a>
+          <a class="btn" href="https://github.com/mla157/intervallwerk/releases/tag/v0.1.0" target="_blank" rel="noopener">
+            <span data-en="Release notes">Release-Notes</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+        </div>
+        <div class="faq-links">
+          <a href="https://github.com/mla157/intervallwerk/discussions" target="_blank" rel="noopener" data-en="Join the discussion">Mitdiskutieren</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/mla157/intervallwerk/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener" data-en="Contribute">Mitwirken</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/mla157/intervallwerk/blob/main/SECURITY.md" target="_blank" rel="noopener" data-en="Report a vulnerability">Sicherheitslücke melden</a>
+        </div>
+      </div>
+
+      <div class="faq-list reveal">
+        <details class="faq-item" open>
+          <summary><span data-en="What does Intervallwerk cost?">Was kostet Intervallwerk?</span><span class="faq-plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="faq-body"><p data-en="Nothing. The code is free and MIT licensed. You only need an Intervals.icu account and somewhere to run the app — Docker on a NAS, mini PC or home server, for example.">Nichts. Der Code ist kostenlos und MIT-lizenziert. Du brauchst nur einen Intervals.icu-Account und einen Ort, an dem die App läuft — etwa Docker auf einem NAS, Mini-PC oder Homeserver.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span data-en="Do I need an AI provider?">Brauche ich einen KI-Anbieter?</span><span class="faq-plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="faq-body"><p data-en="No. Planning, readiness, weather rules, publishing and chat summaries work deterministically. Optionally connect your own key for OpenCode Console, an OpenAI-compatible provider, local Ollama or OpenCode Go.">Nein. Planung, Readiness, Wetterregeln, Veröffentlichung und Chat-Zusammenfassungen funktionieren deterministisch. Optional verbindest du deinen eigenen Schlüssel für OpenCode Console, einen OpenAI-kompatiblen Anbieter, lokales Ollama oder OpenCode Go.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span data-en="Where does my data live?">Wo liegen meine Daten?</span><span class="faq-plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="faq-body"><p data-en="In a local SQLite database on your server. API keys are encrypted, there is no tracking, and you can export all local data as JSON in one click.">In einer lokalen SQLite-Datenbank auf deinem Server. API-Schlüssel sind verschlüsselt, es gibt kein Tracking, und mit einem Klick exportierst du alle lokalen Daten als JSON.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span data-en="Is Intervallwerk officially connected to Intervals.icu?">Ist Intervallwerk offiziell mit Intervals.icu verbunden?</span><span class="faq-plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="faq-body"><p data-en="No. Intervallwerk is an independent open-source project and is not affiliated with, sponsored or endorsed by Intervals.icu. “Intervals.icu” is used only to describe compatibility.">Nein. Intervallwerk ist ein unabhängiges Open-Source-Projekt und wird weder von Intervals.icu gesponsert noch unterstützt. „Intervals.icu“ wird ausschließlich zur Beschreibung der Kompatibilität verwendet.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span data-en="Is this medical advice?">Ist das medizinische Beratung?</span><span class="faq-plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="faq-body"><p data-en="No. Readiness, weather and recovery guidance are coaching heuristics, not diagnosis or treatment. If you feel pain, illness or injury, consult a qualified professional.">Nein. Readiness-, Wetter- und Erholungshinweise sind Trainingsheuristiken, keine Diagnosen oder Behandlungen. Bei Schmerzen, Krankheit oder Verletzungen frage bitte Fachleute.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy note -->
+  <section class="privacy" id="datenschutz" aria-labelledby="privacy-title">
+    <div class="wrap privacy-inner">
+      <div class="reveal">
+        <p class="eyebrow" data-en="Privacy &amp; hosting">Datenschutz &amp; Hosting</p>
+        <h2 class="privacy-title" id="privacy-title" data-en="A quiet page without trackers.">Eine stille Seite ohne Tracker.</h2>
+      </div>
+      <div class="privacy-copy reveal">
+        <p data-en="This website is a static page hosted on GitHub Pages. It sets no cookies, does no tracking and loads no external fonts, scripts or images — typography and graphics are served from this domain. Your language choice is stored only locally in your browser. When you visit, GitHub as hosting provider processes technically necessary connection data (such as your IP address) under GitHub's privacy statement.">Diese Website ist eine statische Seite, gehostet über GitHub Pages. Sie setzt keine Cookies, kein Tracking und lädt keine externen Schriften, Skripte oder Bilder — Schriftarten und Grafiken werden direkt von dieser Domain ausgeliefert. Deine Sprachwahl wird nur lokal im Browser gespeichert. Beim Aufruf verarbeitet GitHub als Hosting-Anbieter technisch notwendige Verbindungsdaten (zum Beispiel deine IP-Adresse) gemäß den Datenschutzbestimmungen von GitHub.</p>
+        <p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener" data-en="GitHub privacy statement">GitHub-Datenschutzerklärung</a> · <a href="https://github.com/mla157/intervallwerk" target="_blank" rel="noopener">GitHub</a></p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-top">
+    <div class="footer-brand">
+      <a class="brand" href="#top" aria-label="Intervallwerk">
+        <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-mark"/></svg></span>
+        <span class="brand-text">
+          <span class="brand-name">Intervall<span class="brand-w">werk</span></span>
+          <span class="brand-sub">Training cockpit · Self-hosted</span>
+        </span>
+      </a>
+      <p class="footer-tag" data-en="Your intervals, in gear. A free, self-hosted, recovery-aware AI endurance coach for Intervals.icu.">Dein Training. In Gang gebracht. Ein kostenloser, selbstgehosteter, erholungsbewusster KI-Ausdauercoach für Intervals.icu.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Fußzeile" data-en-aria="Footer">
+      <div>
+        <h4 data-en="Project">Projekt</h4>
+        <ul>
+          <li><a href="https://github.com/mla157/intervallwerk" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/mla157/intervallwerk/releases" target="_blank" rel="noopener" data-en="Releases">Releases</a></li>
+          <li><a href="https://github.com/mla157/intervallwerk/discussions" target="_blank" rel="noopener" data-en="Discussions">Diskussionen</a></li>
+          <li><a href="https://github.com/mla157/intervallwerk/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener" data-en="Contributing">Mitwirken</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="More">Mehr</h4>
+        <ul>
+          <li><a href="https://github.com/mla157/intervallwerk#readme" target="_blank" rel="noopener" data-en="Documentation">Dokumentation</a></li>
+          <li><a href="https://github.com/mla157/intervallwerk/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Changelog">Änderungsprotokoll</a></li>
+          <li><a href="https://github.com/mla157/intervallwerk/blob/main/SECURITY.md" target="_blank" rel="noopener" data-en="Security">Sicherheit</a></li>
+          <li><a href="#datenschutz" data-en="Privacy">Datenschutz</a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <div class="wrap footer-bottom">
+    <p class="footer-disclaimer" data-en="Intervallwerk is an independent project and is not affiliated with, sponsored or endorsed by Intervals.icu. “Intervals.icu” is used only to describe compatibility. Nothing on this site is medical advice.">Intervallwerk ist ein unabhängiges Projekt und steht in keiner Verbindung zu Intervals.icu; es wird weder von Intervals.icu gesponsert noch unterstützt. „Intervals.icu“ wird ausschließlich zur Beschreibung der Kompatibilität verwendet. Nichts auf dieser Seite ist medizinische Beratung.</p>
+    <p class="footer-copy">© 2026 Intervallwerk contributors · MIT</p>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
