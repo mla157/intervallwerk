@@ -1,8 +1,14 @@
 # Intervallwerk - single-athlete, self-hosted deployment.
 #
-#   cp .env.example .env   # optional: set APP_SECRET, APP_PORT, ...
+# Published image (recommended; linux/amd64 + linux/arm64):
+#   cp .env.example .env      # optional: set APP_SECRET, APP_PORT, ...
+#   docker compose pull app
+#   docker compose up -d
+#
+# Or build the image locally from this checkout:
 #   docker compose up -d --build
 #
+# Pin a release with INTERVALLWERK_VERSION=0.1.0 in .env (default: latest).
 # Intervals.icu and AI provider API keys are NOT configured here. They are
 # entered in the web UI and stored encrypted in the intervallwerk-data volume.
 #
@@ -10,8 +16,11 @@
 # project (`go-proxy`), not part of this repository or this Compose file. If
 # you run it on the host, this app reaches it through GO_PROXY_URL below.
 
+name: intervallwerk
+
 services:
   app:
+    image: ghcr.io/mla157/intervallwerk:${INTERVALLWERK_VERSION:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -21,6 +30,8 @@ services:
       - "${APP_PORT:-3000}:3000"
     environment:
       DATA_DIR: /data
+      # Local timezone for "today", check-in dates and the weekly scheduler.
+      TZ: ${TZ:-Europe/Berlin}
       # Optional companion go-proxy (OpenCode Go provider only). The standalone
       # go-proxy project publishes 127.0.0.1:8080 on the host by default, which
       # this default reaches on Docker Desktop. On Linux, share a Docker network
@@ -35,6 +46,18 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - intervallwerk-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
 volumes:
   intervallwerk-data:

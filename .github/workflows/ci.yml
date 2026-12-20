@@ -58,3 +58,25 @@ jobs:
 
       - name: Build production image
         run: docker build --tag intervallwerk:ci .
+
+      - name: Smoke test image
+        run: |
+          docker run -d --name intervallwerk-ci -p 3000:3000 -e ENABLE_SCHEDULER=false intervallwerk:ci
+          ready=0
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/health.json 2>/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            echo "Container did not become healthy:"
+            docker logs intervallwerk-ci
+            exit 1
+          fi
+          cat /tmp/health.json
+          grep -q '"app":"intervallwerk"' /tmp/health.json
+          curl -fsS -o /dev/null http://127.0.0.1:3000/setup
+          curl -fsS -o /dev/null http://127.0.0.1:3000/icon.svg
+          docker rm -f intervallwerk-ci

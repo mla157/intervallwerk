@@ -35,11 +35,12 @@ A deterministic training engine owns load math, recovery scoring and safety limi
 
 ### Docker Compose
 
-Requirements: Docker Engine with Compose v2.
+Requirements: Docker Engine with Compose v2. A prebuilt multi-arch image (`linux/amd64`, `linux/arm64`) is published to GitHub Container Registry as `ghcr.io/mla157/intervallwerk`.
 
 ```sh
-cp .env.example .env        # optional: set APP_SECRET and APP_PORT
-docker compose up -d --build
+cp .env.example .env        # optional: APP_PORT, APP_SECRET, TZ, INTERVALLWERK_VERSION
+docker compose pull app     # pulls ghcr.io/mla157/intervallwerk:latest
+docker compose up -d
 ```
 
 Open <http://localhost:3000> (or `http://localhost:<APP_PORT>`), then:
@@ -49,14 +50,18 @@ Open <http://localhost:3000> (or `http://localhost:<APP_PORT>`), then:
 3. Choose an AI provider and model, or skip AI to use the deterministic engine (see [AI providers](#ai-providers)).
 4. Follow the onboarding steps (sports, goals, availability, horizon) and generate your first plan.
 
-Compose runs a single `app` service (container `intervallwerk`) with the `intervallwerk-data` volume mounted at `/data`.
+Prefer building from source? `docker compose up -d --build` builds the image locally instead.
+
+Compose runs a single `app` service (project/container `intervallwerk`) with the `intervallwerk-data` volume mounted at `/data`. Pin a release with `INTERVALLWERK_VERSION=0.1.0` in `.env`.
 
 ```sh
-docker compose logs -f app   # follow logs
-docker compose ps            # service status
-docker compose up -d --build # rebuild and restart after pulling changes
-docker compose down          # stop (data stays in the intervallwerk-data volume)
+docker compose logs -f app                    # follow logs
+docker compose ps                             # service status (health check included)
+docker compose pull && docker compose up -d   # update to the newest image
+docker compose down                           # stop (data stays in the intervallwerk-data volume)
 ```
+
+**Homelab?** See [`docs/HOMELAB.md`](docs/HOMELAB.md) for a standalone Compose file, reverse proxy examples (Caddy, Traefik, nginx), backups, Ollama, ARM NAS notes, timezone and troubleshooting.
 
 ### Local development
 
@@ -84,6 +89,8 @@ Demo sign-in: `demo-password-123`. The demo workspace marks Intervals.icu as con
 |---|---|---|
 | `APP_PORT` | `.env` | Host port for the web UI (default `3000`). |
 | `APP_SECRET` | `.env` → `app` | Optional secret for encrypting stored credentials (AES-256-GCM). If empty, the app generates one on first start and stores it in `DATA_DIR`. Generate with `openssl rand -hex 32`. |
+| `TZ` | `.env` → `app` | Local timezone for "today", check-ins and the scheduler (IANA name; Compose defaults to `Europe/Berlin`). |
+| `INTERVALLWERK_VERSION` | `.env` | Container image tag to pull (default `latest`; pin e.g. `0.1.0` for reproducible deployments). |
 | `DATA_DIR` | compose (`app`) | SQLite and runtime data directory: `/data` in Docker, `.data` locally by default. |
 | `ALLOW_LOCAL_AI` | compose (`app`) | Set to `true` to permit private/local AI base URLs such as Ollama. Blocked by default. |
 | `ENABLE_SCHEDULER` | compose (`app`) | Optional; set to `false` to disable the in-process scheduler. |
@@ -164,7 +171,7 @@ Dockerfile                Multi-stage Next.js standalone image
 docker-compose.yml        Single app service with the intervallwerk-data volume
 .env.example              Compose environment template (app settings, no secrets)
 site/                     Static landing page for intervallwerk.de (deployed to GitHub Pages)
-docs/                     Brand assets, screenshots and release notes
+docs/                     Brand assets, screenshots, release notes and the homelab guide (docs/HOMELAB.md)
 PLAN.md                   Product & build plan: architecture, guardrails, roadmap, decisions
 MARKET_RESEARCH.md        Competitor scan, feature-gap register and follow-up backlog
 ```

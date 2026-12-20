@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Published multi-arch container images (`linux/amd64`, `linux/arm64`) to GitHub Container Registry as `ghcr.io/mla157/intervallwerk` (`0.1.0`, `0.1`, `latest`), built and smoke-tested by the `Publish container image` workflow. `docker compose pull app && docker compose up -d` now runs the prebuilt image; `--build` still builds locally.
+- [`docs/HOMELAB.md`](docs/HOMELAB.md): standalone Compose file, reverse proxy examples (Caddy, Traefik, nginx), backups, Ollama, ARM NAS notes, timezone and troubleshooting.
+- Docker Compose: fixed project name `intervallwerk`, container health check, configurable `TZ` (default `Europe/Berlin`), `INTERVALLWERK_VERSION` image pin and `INTERVALLWERK_VERSION`/`TZ` entries in `.env.example`. CI now starts the built image and probes `/api/health`, `/setup` and `/icon.svg` before the Docker job passes.
+
 ### Planned
 
 - Broader real-world validation of Intervals.icu sync/publishing and live AI provider calls

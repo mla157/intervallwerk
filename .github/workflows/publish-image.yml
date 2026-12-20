@@ -1,0 +1,133 @@
+name: Publish container image
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g. 0.1.0)'
+        required: true
+        default: '0.1.0'
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-image-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/mla157/intervallwerk
+
+jobs:
+  publish:
+    name: Build & push multi-arch image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.tags.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Compute image tags
+        id: tags
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="${REF_NAME#v}"
+          fi
+          VERSION="${VERSION#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version '$VERSION' (expected MAJOR.MINOR.PATCH, e.g. 0.1.0)" >&2
+            exit 1
+          fi
+          MINOR="${VERSION%.*}"
+          {
+            echo "version=$VERSION"
+            echo "tags<<EOF"
+            echo "${IMAGE}:${VERSION}"
+            echo "${IMAGE}:${MINOR}"
+            echo "${IMAGE}:latest"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Publishing ${IMAGE}:${VERSION}, ${IMAGE}:${MINOR}, ${IMAGE}:latest"
+
+      - name: Set up QEMU (arm64 emulation)
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.title=Intervallwerk
+            org.opencontainers.image.description=Self-hosted, recovery-aware AI endurance coach for Intervals.icu
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+            org.opencontainers.image.licenses=MIT
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  smoke:
+    name: Smoke test published image (amd64)
+    runs-on: ubuntu-latest
+    needs: publish
+    timeout-minutes: 10
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull image, start container and probe endpoints
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          IMAGE_TAG="${IMAGE}:${VERSION}"
+          echo "Testing ${IMAGE_TAG}"
+          docker pull "${IMAGE_TAG}"
+          docker run -d --name intervallwerk-smoke -p 3000:3000 -e ENABLE_SCHEDULER=false "${IMAGE_TAG}"
+          ready=0
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/health.json 2>/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            echo "Published image did not become healthy:"
+            docker logs intervallwerk-smoke
+            exit 1
+          fi
+          cat /tmp/health.json
+          grep -q '"app":"intervallwerk"' /tmp/health.json
+          curl -fsS -o /dev/null http://127.0.0.1:3000/setup
+          curl -fsS -o /dev/null http://127.0.0.1:3000/icon.svg
+          docker rm -f intervallwerk-smoke
